@@ -1,0 +1,102 @@
+﻿<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="PerformancePage" Foreground="#18283B" FontFamily="Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True">
+ <UserControl.Resources>
+  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="11"/><Setter Property="BorderBrush" Value="#DBE5E9"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="17,14"/></Style>
+  <Style x:Key="Note" TargetType="TextBlock"><Setter Property="Foreground" Value="#53697D"/><Setter Property="FontSize" Value="13"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style>
+  <Style x:Key="Value" TargetType="TextBlock"><Setter Property="FontFamily" Value="Segoe UI"/><Setter Property="FontSize" Value="29"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Text" Value="—"/></Style>
+  <Style x:Key="Small" TargetType="TextBlock" BasedOn="{StaticResource Value}"><Setter Property="FontSize" Value="18"/><Setter Property="Margin" Value="0,4,0,0"/></Style>
+ </UserControl.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+ <Border MinHeight="{Binding ActualHeight, ElementName=PerformancePage}">
+ <Grid Name="MetricsGrid" Margin="28,20,28,22">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel>
+   <DockPanel><TextBlock DockPanel.Dock="Right" Name="LastUpdate" Style="{StaticResource Note}" VerticalAlignment="Center" Text="正在采样…"/><TextBlock FontSize="25" FontWeight="Bold" Text="性能监控"/></DockPanel>
+   <DockPanel Name="DeviceRow" Margin="0,6,0,16"><TextBlock Name="Device" DockPanel.Dock="Right" Style="{StaticResource Note}"/><TextBlock Name="Service" Style="{StaticResource Note}" Margin="0,0,10,0"/></DockPanel>
+  </StackPanel>
+  <UniformGrid Name="SummaryCards" Grid.Row="1" Rows="1" Columns="3" Margin="-6,0,-6,13">
+   <Border Name="VramCard" ToolTipService.InitialShowDelay="100" ToolTipService.ShowDuration="60000" Style="{StaticResource Card}" Margin="6,0">
+    <StackPanel>
+     <DockPanel><TextBlock Name="VramPercent" Foreground="#087765" DockPanel.Dock="Right" FontWeight="DemiBold"/><TextBlock Text="显存占用" FontWeight="DemiBold"/></DockPanel>
+     <StackPanel Orientation="Horizontal" Margin="0,4,0,0"><TextBlock Name="Vram" Style="{StaticResource Value}"/><TextBlock Name="VramTotal" Style="{StaticResource Note}" VerticalAlignment="Bottom" Margin="6,0,0,5"/></StackPanel>
+     <Grid Name="VramBar" Height="9" Margin="0,9,0,0" Background="#EAF0F3">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Background="#865AD6"/><Border Grid.Column="1" Background="#09977F"/><Border Grid.Column="2" Background="#97A8BA"/>
+     </Grid>
+     <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+      <Ellipse Fill="#865AD6" Width="8" Height="8" Margin="0,0,6,0"/><TextBlock Name="VramModel" Style="{StaticResource Note}"/>
+     </StackPanel>
+    </StackPanel>
+   </Border>
+   <Border Name="RamCard" ToolTipService.InitialShowDelay="100" ToolTipService.ShowDuration="60000" Style="{StaticResource Card}" Margin="6,0">
+    <StackPanel>
+     <DockPanel><TextBlock Name="RamPercent" Foreground="#3F63B4" DockPanel.Dock="Right" FontWeight="DemiBold"/><TextBlock Text="系统内存" FontWeight="DemiBold"/></DockPanel>
+     <StackPanel Orientation="Horizontal" Margin="0,4,0,0"><TextBlock Name="Ram" Style="{StaticResource Value}"/><TextBlock Name="RamTotal" Style="{StaticResource Note}" VerticalAlignment="Bottom" Margin="6,0,0,5"/></StackPanel>
+     <Grid Name="RamBar" Height="9" Margin="0,9,0,0" Background="#EAF0F3">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Background="#865AD6"/><Border Grid.Column="1" Background="#577FD6"/><Border Grid.Column="2" Background="#97A8BA"/>
+     </Grid>
+     <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+      <Ellipse Fill="#865AD6" Width="8" Height="8" Margin="0,0,6,0"/><TextBlock Name="RamModel" Style="{StaticResource Note}"/>
+     </StackPanel>
+    </StackPanel>
+   </Border>
+   <Border Style="{StaticResource Card}" Margin="6,0">
+    <StackPanel>
+     <TextBlock Text="生成速度" FontWeight="DemiBold"/>
+     <StackPanel Orientation="Horizontal" Margin="0,4,0,0"><TextBlock Name="Speed" Style="{StaticResource Value}" Foreground="#087765"/><TextBlock Text="tokens/s" Style="{StaticResource Note}" VerticalAlignment="Bottom" Margin="6,0,0,5"/></StackPanel>
+     <TextBlock Name="SpeedNote" Style="{StaticResource Note}" Margin="0,25,0,0"/>
+    </StackPanel>
+   </Border>
+  </UniformGrid>
+  <Border Name="ChartCard" Grid.Row="2" Style="{StaticResource Card}">
+   <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel><TextBlock Style="{StaticResource Note}" DockPanel.Dock="Right" Text="最近 60 秒  ·  tokens/s" VerticalAlignment="Center"/><TextBlock FontWeight="DemiBold" FontSize="16" Text="实时生成速度"/></DockPanel>
+    <Grid Name="PlotArea" Grid.Row="1" Margin="0,14,0,9">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="37"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <TextBlock Name="Ceiling" Style="{StaticResource Note}" VerticalAlignment="Top"/><TextBlock Name="Middle" Style="{StaticResource Note}" VerticalAlignment="Center"/><TextBlock Text="0" Style="{StaticResource Note}" VerticalAlignment="Bottom"/>
+     <Grid Grid.Column="1" Margin="0,8,0,8" ClipToBounds="True">
+      <Border BorderBrush="#E3EBEE" BorderThickness="0,1"/>
+      <Border Height="1" VerticalAlignment="Center" Background="#E3EBEE"/>
+      <Canvas Name="Chart" MinHeight="96"><Path Name="Shade" Fill="#2308997F"/><Path Name="Trace" Stroke="#09977F" StrokeThickness="2.3" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas>
+      <TextBlock Name="EmptyChart" Style="{StaticResource Note}" Background="White" Padding="12,5" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+     </Grid>
+    </Grid>
+    <Grid Grid.Row="2" Margin="37,0,0,0"><TextBlock Style="{StaticResource Note}" Text="60 秒前"/><TextBlock Style="{StaticResource Note}" HorizontalAlignment="Center" Text="30 秒前"/><TextBlock Style="{StaticResource Note}" HorizontalAlignment="Right" Text="现在"/></Grid>
+   </Grid>
+  </Border>
+  <StackPanel Grid.Row="3">
+   <Border Name="StatsCard" Style="{StaticResource Card}" Margin="0,13,0,9">
+    <StackPanel>
+    <UniformGrid Name="StatsRows" Columns="4" Rows="2">
+     <StackPanel Margin="0,0,0,0"><TextBlock Style="{StaticResource Note}" Text="GPU 利用率"/><TextBlock Name="GpuLoad" Style="{StaticResource Small}"/></StackPanel>
+     <StackPanel Margin="0,0,0,0"><TextBlock Style="{StaticResource Note}" Text="GPU 温度"/><TextBlock Name="Temp" Style="{StaticResource Small}"/></StackPanel>
+     <StackPanel Margin="0,0,0,0"><TextBlock Style="{StaticResource Note}" Text="推理进程内存"/><TextBlock Name="WorkingSet" Style="{StaticResource Small}"/></StackPanel>
+     <StackPanel Margin="0,0,0,0"><TextBlock Style="{StaticResource Note}" Text="系统可用内存"/><TextBlock Name="Available" Style="{StaticResource Small}"/></StackPanel>
+     <StackPanel Margin="0,12,0,0"><TextBlock Style="{StaticResource Note}" Text="输入均速 · t/s"/><TextBlock Name="Prompt" Style="{StaticResource Small}"/></StackPanel>
+     <StackPanel Margin="0,12,0,0"><TextBlock Style="{StaticResource Note}" Text="生成均速 · t/s"/><TextBlock Name="Mean" Style="{StaticResource Small}"/></StackPanel>
+     <StackPanel Margin="0,12,0,0"><TextBlock Style="{StaticResource Note}" Text="累计输出 token"/><TextBlock Name="Generated" Style="{StaticResource Small}"/></StackPanel>
+     <StackPanel Margin="0,12,0,0"><TextBlock Style="{StaticResource Note}" Text="处理中 / 排队"/><TextBlock Name="Queue" Style="{StaticResource Small}"/></StackPanel>
+    </UniformGrid>
+    <UniformGrid Name="MemoryDetails" Rows="1" Margin="0,12,0,0">
+     <StackPanel Name="PanelPageFile" ToolTip="系统所有页文件的已用空间 / 当前分配容量。每 5 秒刷新。">
+      <TextBlock Style="{StaticResource Note}" Text="虚拟内存 · 页文件"/>
+      <TextBlock Style="{StaticResource Small}" FontSize="16" Name="PageFile" Text="—"/>
+     </StackPanel>
+     <StackPanel Name="PanelCommit" ToolTip="系统已承诺提供的内存 / 提交上限，包含物理内存和页文件支持的分配。">
+      <TextBlock Style="{StaticResource Note}" Text="已提交内存"/>
+      <TextBlock Style="{StaticResource Small}" FontSize="16" Name="Commit" Text="—"/>
+     </StackPanel>
+     <StackPanel Name="PanelPaging" ToolTip="系统每秒从磁盘读入和写出的内存页数，包括文件映射，并非只有页文件读写。">
+      <TextBlock Style="{StaticResource Note}" Text="换页速率 · 页/秒"/>
+      <TextBlock Style="{StaticResource Small}" FontSize="16" Name="Paging" Text="—"/>
+     </StackPanel>
+    </UniformGrid>
+    </StackPanel>
+   </Border>
+   <TextBlock Style="{StaticResource Note}" Text="紫色为推理进程，悬停查看占用明细。均速和累计输出从服务启动时开始统计。"/>
+  </StackPanel>
+ </Grid>
+ </Border>
+ </ScrollViewer>
+</UserControl>
+

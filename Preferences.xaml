@@ -1,0 +1,111 @@
+﻿<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="PreferencesPage" Foreground="#18283B" FontFamily="Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True">
+ <DockPanel>
+ <StackPanel DockPanel.Dock="Bottom" Margin="28,6,28,16">
+  <ProgressBar Name="Transfer" IsIndeterminate="True" Visibility="Collapsed" Height="5" Margin="0,4,0,9" Foreground="#087765"/>
+  <TextBlock Name="Status" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Text="设置更改后自动保存。"/>
+ </StackPanel>
+ <ScrollViewer Name="SettingsScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+ <StackPanel Name="SettingsBody" Margin="28,18,28,0">
+  <TextBlock Text="设置" FontSize="25" FontWeight="Bold"/>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16,12" Margin="0,14,0,0">
+   <StackPanel>
+    <TextBlock Text="启动与托盘" FontSize="16" FontWeight="DemiBold"/>
+    <UniformGrid Columns="2" Margin="0,7,0,0">
+     <CheckBox Name="LoginStart" Content="登录 Windows 后启动管理器" Margin="0,5"/>
+     <CheckBox Name="AutoModel" Content="管理器启动后自动启动模型" Margin="0,5"/>
+    </UniformGrid>
+    <TextBlock Text="自动启动沿用上次保存的模型、版本、上下文和 MCP。已有服务运行时直接复用。" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,2,0,0"/>
+    <Border Height="1" Background="#E3EBEE" Margin="0,10,0,5"/>
+    <UniformGrid Columns="2">
+     <CheckBox Name="TrayEnabled" Content="显示系统托盘图标" Margin="0,5"/>
+     <CheckBox Name="StartHidden" Content="启动时隐藏到托盘" Margin="0,5"/>
+     <CheckBox Name="HideOnMinimize" Content="最小化到托盘" Margin="0,5"/>
+     <CheckBox Name="HideOnClose" Content="关闭主窗口时隐藏到托盘" Margin="0,5"/>
+    </UniformGrid>
+    <TextBlock Text="单击托盘图标恢复窗口，右键可管理模型或退出管理器。退出管理器后模型服务继续运行。" Foreground="#53697D" TextWrapping="Wrap" FontSize="13" Margin="0,2,0,0"/>
+   </StackPanel>
+  </Border>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16" Margin="0,14,0,6">
+   <StackPanel>
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Name="Folder" Content="打开配置目录" Padding="10,4" Margin="8,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="DefaultDir" Content="恢复默认" Padding="10,4"/>
+     <TextBlock Text="下载目录" FontWeight="DemiBold" FontSize="16" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Text="配置和本地数据随目录迁移。需要搬移模型、LoRA、运行环境和 MCP 时，请先勾选下方选项。" Foreground="#53697D" Margin="0,5,0,12"/>
+    <CheckBox Name="MoveFiles" Content="同时迁移已有文件" VerticalContentAlignment="Center" FontWeight="DemiBold" Margin="0,0,0,10"/>
+    <DockPanel>
+     <Button Name="BrowseDir" DockPanel.Dock="Right" Content="浏览…" Margin="8,0,0,0"/>
+     <TextBox Name="Destination" AutomationProperties.Name="下载目录" VerticalContentAlignment="Center" Padding="7,4" BorderBrush="#C8D2DC"/>
+    </DockPanel>
+    <TextBlock Foreground="#53697D" FontSize="13" Margin="0,12,0,0" Text="分类子目录    models  ·  lora  ·  runtime  ·  mcp  ·  config  ·  data"/>
+    <TextBlock Name="ConfigPath" TextWrapping="Wrap" FontSize="13" Foreground="#53697D" Margin="0,10,0,0"/>
+    <TextBlock Name="DefaultHint" TextWrapping="Wrap" FontSize="13" Foreground="#53697D" Margin="0,10,0,0"/>
+   </StackPanel>
+  </Border>
+
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16,12" Margin="0,6,0,6">
+   <StackPanel>
+    <DockPanel>
+     <ComboBox DockPanel.Dock="Right" Name="RuntimePolicy" AutomationProperties.Name="运行环境更新策略" Width="185" Height="32" VerticalContentAlignment="Center">
+      <ComboBoxItem Content="每周更新（默认）"/><ComboBoxItem Content="最新构建"/><ComboBoxItem Content="仅正式版"/><ComboBoxItem Content="手动检查"/>
+     </ComboBox>
+     <TextBlock Text="运行环境更新策略" FontSize="16" FontWeight="DemiBold" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Name="RuntimeHint" Foreground="#53697D" TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0"/>
+    <Border Height="1" Background="#E3EBEE" Margin="0,12"/>
+    <DockPanel>
+     <ComboBox DockPanel.Dock="Right" Name="McpPolicy" AutomationProperties.Name="MCP 更新策略" Width="185" Height="32" VerticalContentAlignment="Center">
+      <ComboBoxItem Content="每天（默认）"/><ComboBoxItem Content="每周"/><ComboBoxItem Content="手动检查"/>
+     </ComboBox>
+     <TextBlock Text="MCP 更新策略" FontSize="16" FontWeight="DemiBold" VerticalAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Name="McpHint" Foreground="#53697D" TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0"/>
+    <TextBlock Text="仅检查版本，安装前需手动确认。" Foreground="#53697D" FontSize="13" Margin="0,3,0,0"/>
+   </StackPanel>
+  </Border>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16,12" Margin="0,6,0,6">
+   <StackPanel>
+    <DockPanel><Button Name="ResetSources" DockPanel.Dock="Right" Content="恢复默认" Padding="10,4"/><TextBlock Name="SourcesTitle" Text="下载源优先级" FontSize="16" FontWeight="DemiBold" VerticalAlignment="Center"/></DockPanel>
+    <UniformGrid Columns="2" Margin="-6,5,-6,4">
+     <StackPanel Margin="6,4,6,6"><TextBlock Text="GGUF 主模型" FontSize="13" FontWeight="DemiBold" Margin="0,0,0,4"/><ComboBox Name="Source_model" AutomationProperties.Name="GGUF 主模型" Height="32" VerticalContentAlignment="Center"><ComboBoxItem Content="魔搭 ModelScope"/><ComboBoxItem Content="Hugging Face"/></ComboBox></StackPanel>
+     <StackPanel Margin="6,4,6,6"><TextBlock Text="LoRA 适配器" FontSize="13" FontWeight="DemiBold" Margin="0,0,0,4"/><ComboBox Name="Source_lora" AutomationProperties.Name="LoRA 适配器" Height="32" VerticalContentAlignment="Center"><ComboBoxItem Content="魔搭 ModelScope"/><ComboBoxItem Content="Hugging Face"/></ComboBox></StackPanel>
+     <StackPanel Margin="6,4,6,6"><TextBlock Text="MCP 搜索目录" FontSize="13" FontWeight="DemiBold" Margin="0,0,0,4"/><ComboBox Name="Source_registry" AutomationProperties.Name="MCP 搜索目录" Height="32" VerticalContentAlignment="Center"><ComboBoxItem Content="MCP Registry"/><ComboBoxItem Content="npm"/><ComboBoxItem Content="PyPI 精确包名"/></ComboBox></StackPanel>
+     <StackPanel Margin="6,4,6,6"><TextBlock Text="运行环境及 GitHub MCP" FontSize="13" FontWeight="DemiBold" Margin="0,0,0,4"/><ComboBox Name="Source_github" AutomationProperties.Name="运行环境及 GitHub MCP" Height="32" VerticalContentAlignment="Center"><ComboBoxItem Content="GitHub Releases"/><ComboBoxItem Content="GitHub 官方 API"/></ComboBox></StackPanel>
+     <StackPanel Margin="6,4,6,6"><TextBlock Text="npm 安装与更新" FontSize="13" FontWeight="DemiBold" Margin="0,0,0,4"/><ComboBox Name="Source_npm" AutomationProperties.Name="npm 安装与更新" Height="32" VerticalContentAlignment="Center"><ComboBoxItem Content="npm 官方源"/><ComboBoxItem Content="npmmirror 镜像"/></ComboBox></StackPanel>
+     <StackPanel Margin="6,4,6,6"><TextBlock Text="PyPI 安装与更新" FontSize="13" FontWeight="DemiBold" Margin="0,0,0,4"/><ComboBox Name="Source_pypi" AutomationProperties.Name="PyPI 安装与更新" Height="32" VerticalContentAlignment="Center"><ComboBoxItem Content="PyPI 官方源"/><ComboBoxItem Content="中科大镜像"/><ComboBoxItem Content="清华镜像"/></ComboBox></StackPanel>
+    </UniformGrid>
+    <WrapPanel><CheckBox Name="DirectMs" Content="魔搭直连物理网卡" VerticalContentAlignment="Center" Margin="0,0,22,0"/><CheckBox Name="Fallback" Content="首选源不可用时尝试备用源" VerticalContentAlignment="Center"/></WrapPanel>
+    <TextBlock Foreground="#53697D" FontSize="13" TextWrapping="Wrap" Margin="0,7,0,0" Text="模型查询可切换到另一平台，下载沿用查到的来源。软件包镜像失败时回退到官方源。MCP 搜索目录按所选方式查询。"/>
+   </StackPanel>
+  </Border>
+
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16,12" Margin="0,6,0,10">
+   <StackPanel>
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+      <TextBlock Text="每组上限" Foreground="#53697D" VerticalAlignment="Center" Margin="0,0,9,0"/>
+      <TextBox Name="CacheSize" AutomationProperties.Name="磁盘缓存上限 GiB" Width="48" MaxLength="2" Padding="6,3" TextAlignment="Center" BorderBrush="#C8D2DC"/>
+      <TextBlock Text="GiB" VerticalAlignment="Center" Margin="6,0,0,0"/>
+     </StackPanel>
+     <CheckBox Name="DiskCache" Content="启用磁盘提示词缓存" VerticalAlignment="Center" VerticalContentAlignment="Center" FontSize="16" FontWeight="DemiBold"/>
+    </DockPanel>
+    <TextBlock Text="重启后可复用长提示词。按模型、适配器、引擎版本和上下文长度分组，更改在下次启动服务时生效。" TextWrapping="Wrap" FontSize="13" Foreground="#53697D" Margin="0,6,0,0"/>
+    <TextBlock Name="CacheLocation" Text="data\prompt-cache  ·  缓存可能包含对话内容，关闭后保留已有文件。" Foreground="#53697D" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"/>
+   </StackPanel>
+  </Border>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16,12" Margin="0,2,0,10">
+   <StackPanel>
+    <TextBlock Text="性能监控" FontSize="16" FontWeight="DemiBold"/>
+    <WrapPanel Name="DisplayFields" Margin="0,10,0,0">
+     <CheckBox Name="ShowPageFile" Tag="PageFile" Content="虚拟内存（页文件）" Margin="0,0,24,0"/>
+     <CheckBox Name="ShowCommit" Tag="Commit" Content="已提交内存" Margin="0,0,24,0"/>
+     <CheckBox Name="ShowPaging" Tag="Paging" Content="换页速率"/>
+    </WrapPanel>
+    <TextBlock Text="勾选要在性能监控页显示的系统指标。" Foreground="#53697D" FontSize="13" Margin="0,7,0,0"/>
+   </StackPanel>
+  </Border>
+ </StackPanel>
+ </ScrollViewer>
+ </DockPanel>
+</UserControl>

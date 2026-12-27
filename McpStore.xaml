@@ -1,0 +1,118 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Name="McpStorePage" Foreground="#18283B" FontFamily="Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True">
+ <UserControl.Resources>
+  <Style x:Key="Note" TargetType="TextBlock"><Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="#53697D"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+  <Style x:Key="Card" TargetType="Border"><Setter Property="Background" Value="White"/><Setter Property="BorderBrush" Value="#DCE3E9"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/></Style>
+ </UserControl.Resources>
+ <Grid Margin="28,20,28,20">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel>
+   <DockPanel><Button Name="GoHome" DockPanel.Dock="Right" Content="启动台管理" Padding="14,6"/><StackPanel Orientation="Horizontal"><TextBlock Text="MCP 管理" FontWeight="Bold" FontSize="25"/>
+    <Button Name="ShowInstalled" Margin="22,0,6,0" Padding="14,5" Content="已安装" Background="#E0F5EF" Foreground="#086B5A"/>
+    <Button Name="ShowSearch" Padding="14,5" Content="在线搜索"/></StackPanel></DockPanel>
+   <StackPanel Name="SearchHeader" Visibility="Collapsed">
+   <TextBlock Style="{StaticResource Note}" Text="搜索本地 stdio 服务。下载后到启动台勾选，选择自动保存，下次启动服务时启用。" Margin="0,5,0,14"/>
+   <DockPanel Name="QueryLine" Height="38">
+    <Button Name="McpSourceSettings" DockPanel.Dock="Left" Padding="12,6" Content="MCP Registry" ToolTip="前往设置更改搜索和下载来源"/>
+    <Button Name="FindMcp" DockPanel.Dock="Right" Content="搜索" Padding="24,5" Background="#087765" Foreground="White"/>
+    <Grid Margin="8,0">
+     <TextBox Name="Keywords" AutomationProperties.Name="MCP 关键词" VerticalContentAlignment="Center" MaxLength="160"/>
+     <TextBlock Name="Placeholder" Text="输入关键词或包名，如 playwright" IsHitTestVisible="False" Foreground="#708399" Margin="10,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </Grid>
+   </DockPanel>
+   <StackPanel Name="Quick" Orientation="Horizontal" Margin="0,10,0,14">
+    <TextBlock Style="{StaticResource Note}" Text="常用搜索" VerticalAlignment="Center" Margin="0,0,4,0"/>
+   </StackPanel>
+  </StackPanel>
+  </StackPanel>
+  <Grid Name="SearchResults" Grid.Row="1" Visibility="Collapsed">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="11*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="10*"/></Grid.ColumnDefinitions>
+   <Border Style="{StaticResource Card}" Padding="8">
+    <DockPanel>
+     <DockPanel DockPanel.Dock="Top" Margin="7,5,7,10"><TextBlock Name="Hits" DockPanel.Dock="Right" Foreground="#087765"/><TextBlock Text="搜索结果" FontWeight="DemiBold" FontSize="16"/></DockPanel>
+     <Grid>
+      <ListBox Name="Packages" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" AutomationProperties.Name="可下载的 MCP">
+       <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+         <Border Name="Tile" Padding="10,9" CornerRadius="6" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" Margin="0,1"><ContentPresenter/></Border>
+         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="Background" Value="#F2F7FA"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter TargetName="Tile" Property="Background" Value="#ECFAF6"/><Setter TargetName="Tile" Property="BorderBrush" Value="#80CBB8"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+       </Style></ListBox.ItemContainerStyle>
+       <ListBox.ItemTemplate><DataTemplate>
+        <StackPanel><TextBlock Text="{Binding name}" FontWeight="DemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding name}"/>
+         <DockPanel Margin="0,4,0,0"><TextBlock Text="{Binding state}" Foreground="#087765" FontSize="12" DockPanel.Dock="Right"/><TextBlock Text="{Binding subtitle}" FontSize="12" Foreground="#53697D" TextTrimming="CharacterEllipsis"/></DockPanel>
+        </StackPanel>
+       </DataTemplate></ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock Name="Empty" Text="搜索关键词或选择上方常用搜索" Style="{StaticResource Note}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+     </Grid>
+    </DockPanel>
+   </Border>
+   <Border Grid.Column="2" Style="{StaticResource Card}" Padding="16,13">
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Bottom">
+      <Button Name="InstallMcp" DockPanel.Dock="Bottom" Content="下载并安装" IsEnabled="False" Background="#087765" Foreground="White" Margin="0,10,0,0"/>
+     </StackPanel>
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Margin="0,0,6,0">
+       <TextBlock Name="PackageName" Text="安装说明" FontWeight="DemiBold" FontSize="16" TextWrapping="Wrap"/>
+       <TextBlock Name="PackageInfo" Foreground="#087765" TextWrapping="Wrap" FontSize="13" Margin="0,7,0,0"/>
+       <TextBlock Name="Publisher" Style="{StaticResource Note}" Margin="0,5,0,0"/>
+       <TextBlock Name="Summary" Text="可在设置中选择 MCP 搜索目录和安装源。也可使用 npm: 或 pypi: 前缀临时查询指定包。" TextWrapping="Wrap" Margin="0,9,0,0"/>
+       <TextBlock Name="Needs" Style="{StaticResource Note}" Foreground="#A34C17" Margin="0,7,0,0"/>
+       <TextBlock Name="Location" Style="{StaticResource Note}" Margin="0,8,0,0"/>
+      </StackPanel>
+     </ScrollViewer>
+    </DockPanel>
+   </Border>
+  </Grid>
+  <Grid Name="InstalledPanel" Grid.Row="1" Margin="0,14,0,0">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <DockPanel Margin="0,0,0,12">
+    <Button Name="Recommend" DockPanel.Dock="Right" Content="推荐安装" Foreground="#086B5A" Background="#E0F5EF" Padding="12,7" Margin="8,0,0,0"/>
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Name="InventoryTools">
+    <Button Name="McpRefresh" Content="刷新" Padding="12,7"/>
+    <Button Name="McpCheck" Content="检查更新" Padding="12,7" Margin="8,0,0,0"/>
+    <Button Name="McpUpdateAll" Content="全部更新" IsEnabled="False" DockPanel.Dock="Right" Background="#087765" Foreground="White" Padding="14,7" Margin="8,0,0,0"/>
+    </StackPanel>
+    <TextBlock Name="InstalledCount" TextTrimming="CharacterEllipsis" FontSize="15" FontWeight="DemiBold" VerticalAlignment="Center"/>
+   </DockPanel>
+   <Border Name="RecommendationCard" Grid.Row="1" Style="{StaticResource Card}" Visibility="Collapsed" Padding="16,12,6,4">
+    <DockPanel>
+     <DockPanel DockPanel.Dock="Top" Margin="0,0,12,10">
+      <Button Name="InstallSelected" DockPanel.Dock="Right" Content="安装所选（0）" IsEnabled="False" Background="#087765" Foreground="White" Padding="14,6" Margin="12,0,0,0"/>
+      <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Text="勾选后可批量安装。读网页可以选 Fetch，查编程文档可以选 Context7。"/>
+     </DockPanel>
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Name="Recommendations" Margin="0,0,8,0"/>
+     </ScrollViewer>
+    </DockPanel>
+   </Border>
+   <Border Name="InventoryCard" Grid.Row="1" Style="{StaticResource Card}" Padding="14,0,4,0">
+    <DockPanel>
+     <Grid DockPanel.Dock="Top" Margin="3,12,26,10">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="106"/><ColumnDefinition Width="106"/><ColumnDefinition Width="92"/><ColumnDefinition Width="127"/></Grid.ColumnDefinitions>
+      <TextBlock Style="{StaticResource Note}" Text="服务 / 来源"/><TextBlock Grid.Column="1" Style="{StaticResource Note}" Text="当前版本"/>
+      <TextBlock Grid.Column="2" Style="{StaticResource Note}" Text="最新版本"/><TextBlock Grid.Column="3" Style="{StaticResource Note}" Text="更新状态"/><TextBlock Grid.Column="4" Style="{StaticResource Note}" HorizontalAlignment="Center" Text="操作"/>
+     </Grid>
+     <ScrollViewer VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Name="InstalledRows" Margin="0,0,6,8"/>
+     </ScrollViewer>
+    </DockPanel>
+   </Border>
+   <Border Grid.Row="2" Name="ConfirmBox" Style="{StaticResource Card}" Margin="0,10,0,0" Padding="14,10" Visibility="Collapsed">
+    <DockPanel>
+     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+      <Button Name="CancelMcp" Content="取消" Padding="12,6"/><Button Name="ApplyMcp" Margin="8,0,0,0" Padding="14,6" Foreground="White"/>
+     </StackPanel>
+     <StackPanel>
+      <ScrollViewer MaxHeight="86" VerticalScrollBarVisibility="Auto"><TextBlock Name="ConfirmText" TextWrapping="Wrap" FontSize="13"/></ScrollViewer>
+     </StackPanel>
+    </DockPanel>
+   </Border>
+  </Grid>
+  <StackPanel Grid.Row="2" Margin="0,12,0,0">
+   <ProgressBar Name="Working" Height="3" IsIndeterminate="True" Foreground="#087765" Visibility="Collapsed" Margin="0,0,0,6"/>
+   <TextBlock Name="Status" Style="{StaticResource Note}" Text="仅安装可信的包。启用 MCP 后，它会以你的 Windows 用户权限运行。"/>
+  </StackPanel>
+ </Grid>
+</UserControl>
