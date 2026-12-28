@@ -24,6 +24,21 @@
     </UniformGrid>
     <TextBlock Text="单击托盘图标恢复窗口，右键可管理模型或退出管理器。退出管理器后模型服务继续运行。" Foreground="#53697D" TextWrapping="Wrap" FontSize="13" Margin="0,2,0,0"/>
    </StackPanel>
+    </Border>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16" Margin="0,14,0,0">
+   <StackPanel>
+    <DockPanel><ComboBox Name="IdleAfter" DockPanel.Dock="Right" Width="136" MinHeight="31"/><TextBlock Text="空闲自动卸载模型" FontWeight="DemiBold" FontSize="16" VerticalAlignment="Center"/></DockPanel>
+    <TextBlock Name="IdleStatus" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,6,0,0"/>
+    <TextBlock Text="仅在管理器运行时生效。卸载会停止本地 API，再次使用需要手动启动模型。" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,4,0,0"/>
+   </StackPanel>
+  </Border>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16" Margin="0,14,0,0">
+   <StackPanel>
+    <DockPanel><ComboBox Name="AppFrequency" DockPanel.Dock="Right" Width="136" MinHeight="31"><ComboBoxItem Content="每天"/><ComboBoxItem Content="每周"/><ComboBoxItem Content="手动检查"/></ComboBox><TextBlock Name="AppVersion" FontSize="16" FontWeight="DemiBold" VerticalAlignment="Center"/></DockPanel>
+    <CheckBox Name="AutoInstall" Content="发现正式版时自动下载，完全退出管理器后安装" Margin="0,9,0,8"/>
+    <WrapPanel><Button Name="CheckApp" Content="检查更新" Padding="12,6" Margin="0,0,8,0"/><Button Name="InstallApp" Content="下载并在退出时安装" Padding="12,6"/></WrapPanel>
+    <TextBlock Name="AppStatus" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,8,0,0"/>
+   </StackPanel>
   </Border>
   <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16" Margin="0,14,0,6">
    <StackPanel>

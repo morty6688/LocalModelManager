@@ -17,117 +17,105 @@ partial class Picker {
   public bool Heretic{get;set;}
   public int Context{get;set;}
   public string[] Tools{get;set;}
+  public Tuning Parameters{get;set;}
   public override string ToString(){return Name;}
  }
- string ProfilePath{get{return SettingFile("presets.json");}}
- ComboBox Profiles{get{return UI<ComboBox>("Profiles");}}
- Profile SelectedProfile{get{return Profiles.SelectedItem as Profile;}}
- List<Profile> builtins=new List<Profile>{
-  new Profile{Name="日常聊天",Context=8192,Tools=new[]{"web","memory"}},
-  new Profile{Name="编程",Context=32768,Tools=new[]{"context7","filesystem","git","memory"}},
-  new Profile{Name="长文档",Context=65536,Tools=new[]{"markitdown","filesystem"}}
+ static Profile Builtin(string name,int k,string tools,string kv="q8_0",int threads=8,int batch=256,int layers=-1){
+  return new Profile{Name=name,Context=k*1024,Tools=tools.Split(new[]{','},StringSplitOptions.RemoveEmptyEntries),
+   Parameters=new Tuning{Threads=Math.Min(Environment.ProcessorCount,threads),Batch=batch,Micro=batch/2,Layers=layers,Flash="on",KV=kv}};
+ }
+ readonly List<Profile> builtins=new List<Profile>{
+  Builtin("日常聊天",8,"web,memory"),
+  Builtin("编程",32,"context7,filesystem,git,memory"),
+  Builtin("长文档",128,"markitdown,filesystem","q4_0"),
+  Builtin("极速推理",4,"","q8_0",8,512),
+  Builtin("游戏后台",4,"","q4_0",2,128,0)
  };
  List<Profile> custom=new List<Profile>();
+ string ProfilePath{get{return SettingFile("presets.json");}}
+ ComboBox Profiles{get{return UI<ComboBox>("Profiles");}}
+ ComboBox SceneList{get{return TuneUI<ComboBox>("SceneList");}}
+ Profile Preview{get{return SceneList.SelectedItem as Profile;}}
+ Profile appliedScene;
  string profileRevision;
- bool deleting;
- void LoadProfiles(string pick=null){
+ bool syncingScenes,profileError;
+ void LoadProfiles(){
   string raw=File.Exists(ProfilePath)?File.ReadAllText(ProfilePath):null;
   var items=raw==null?new List<Profile>():json.Deserialize<List<Profile>>(raw);
-  if(items==null||items.Any(p=>p==null||String.IsNullOrWhiteSpace(p.Name)||p.Tools==null||String.IsNullOrWhiteSpace(p.FileName)))
-   throw new IOException("预设文件格式错误。");
-  profileRevision=raw;custom=items;
-  Profiles.ItemsSource=builtins.Concat(custom).ToList();
-  Profiles.SelectedItem=Profiles.Items.Cast<Profile>().FirstOrDefault(p=>p.Name==pick)??builtins[0];
+  if(items==null||items.Any(p=>p==null||String.IsNullOrWhiteSpace(p.Name)||p.Tools==null||String.IsNullOrWhiteSpace(p.FileName)))throw new IOException("场景文件格式错误。");
+  profileRevision=raw;custom=items;profileError=false;
+  foreach(var x in items)x.Parameters=x.Parameters??ReadTuning(x.FileName);
+  syncingScenes=true;
+  try{Profiles.ItemsSource=builtins.Concat(custom).ToList();}
+  finally{syncingScenes=false;}
  }
- void ProfileDetails(){
-  var p=SelectedProfile;if(p==null)return;
-  bool local=custom.Contains(p);
-  Btn("DeleteProfile").IsEnabled=local;
-  var names=p.Tools.Select(k=>checks.ContainsKey(k)?System.Windows.Automation.AutomationProperties.GetName(checks[k]):k+"（未安装）");
-  string label=Length(p.Context)+"  ·  "+p.Tools.Length+" 项 MCP";
-  Text("ProfileHint").Text="预设内容  ·  "+label;
-  Profiles.ToolTip=Text("ProfileHint").ToolTip=(local?Short(p.FileName)+"  /  "+(p.Heretic?"去锁版":p.AdapterPath==null?"原版":Short(p.AdapterPath)):"沿用当前模型和版本")+"\n"+label+"\n"+String.Join("、",names);
- }
- void EditProfile(bool remove){
-  var p=SelectedProfile;deleting=remove;
-  UI<DockPanel>("ProfileEdit").Visibility=Visibility.Visible;
-  UI<DockPanel>("PresetBar").Visibility=Visibility.Collapsed;
-  var name=UI<TextBox>("ProfileName");
-  name.Text=custom.Contains(p)?p.Name:"";name.IsReadOnly=remove;
-  Text("EditHint").Text=remove?"删除预设？不会删除模型或工具。":"保存当前模型、版本、上下文和 MCP";
-  if(remove)Btn("ConfirmProfile").Content="确认删除";
-  else{UpdateProfileAction();name.Focus();name.SelectAll();}
- }
- void UpdateProfileAction(){
-  if(!deleting)Btn("ConfirmProfile").Content=custom.Any(x=>String.Equals(x.Name,UI<TextBox>("ProfileName").Text.Trim(),StringComparison.OrdinalIgnoreCase))?"覆盖预设":"保存预设";
- }
- void EndEdit(){
-  UI<DockPanel>("ProfileEdit").Visibility=Visibility.Collapsed;
-  UI<DockPanel>("PresetBar").Visibility=Visibility.Visible;
- }
- void ConfirmProfile(){
+ void SyncScenes(Profile prefer=null){
+  if(syncingScenes||loading||weights==null||Profiles.ItemsSource==null)return;
+  var o=Current();
+  var keys=new HashSet<string>(Selected());
+  string tune=json.Serialize(o.Tune);
+  Func<Profile,bool> same=p=>p!=null&&o.FileName!=null&&
+   (builtins.Contains(p)?o.Context==Math.Min(p.Context,contextLimit>0?contextLimit:32768)&&keys.SetEquals(p.Tools.Where(checks.ContainsKey)):
+   custom.Contains(p)&&SamePath.Equals(p.FileName,o.FileName)&&SamePath.Equals(p.AdapterPath,o.AdapterPath)&&p.Heretic==o.Heretic&&p.Context==o.Context&&keys.SetEquals(p.Tools))&&json.Serialize(p.Parameters)==tune;
+  appliedScene=same(prefer)?prefer:same(appliedScene)?appliedScene:custom.Concat(builtins).FirstOrDefault(p=>same(p));
+  syncingScenes=true;
   try{
-   string name=UI<TextBox>("ProfileName").Text.Trim();
-   if(name.Length==0||builtins.Any(x=>x.Name==name))throw new Exception("请输入预设名称，不能与内置预设同名。");
-   var items=custom.Where(x=>!String.Equals(x.Name,name,StringComparison.OrdinalIgnoreCase)).ToList();
-   if(!deleting){
-    if(!SaveOptions())return;
-    var o=Current();
-    items.Add(new Profile{Name=name,FileName=o.FileName,Context=o.Context,Heretic=o.Heretic,AdapterPath=o.AdapterPath,Tools=Selected()});
-   }
-   if((File.Exists(ProfilePath)?File.ReadAllText(ProfilePath):null)!=profileRevision)throw new Exception("预设文件已变化，请重新打开管理器。");
-   string next=json.Serialize(items);
-   if(profileRevision==null){
-    string temp=ProfilePath+"."+Guid.NewGuid().ToString("N")+".tmp";
-    try{File.WriteAllText(temp,next,utf);File.Move(temp,ProfilePath);}
-    finally{if(File.Exists(temp))File.Delete(temp);}
-   }else ReplaceConfig(ProfilePath,next,null);
-   LoadProfiles(name);EndEdit();
-   ProfileNotice(deleting?"已删除预设。":"已保存自定义预设。",false);
-  }catch(Exception ex){ProfileNotice(ex.Message,true);}
+   Profiles.SelectedItem=appliedScene;
+   Text("ScenePlaceholder").Visibility=appliedScene==null?Visibility.Visible:Visibility.Collapsed;
+   Profiles.ToolTip="选择后立即保存配置，不会重启正在运行的服务。";
+  }finally{syncingScenes=false;}
  }
- void ProfileNotice(string note,bool error){
-  Message(note,error);Record("预设",note,error);
- }
- void ApplyProfile(){
-  var p=SelectedProfile;
-  if(p==null||busy)return;
+ bool ApplyProfile(Profile p){
+  if(p==null||busy||syncingScenes)return false;
   try{
-   bool local=custom.Contains(p);
-   var o=local?new Options{FileName=p.FileName,Heretic=p.Heretic,AdapterPath=p.AdapterPath}:Current();
-   if(!CanSelect(o.FileName))throw new IOException("请先下载或选择预设需要的模型。");
-   if((o.Heretic&&!Compatible(o.FileName))||(o.AdapterPath!=null&&!edition.Items.Cast<ComboBoxItem>().Any(x=>SamePath.Equals(o.AdapterPath,x.Tag as string))))
+   bool local=!builtins.Contains(p);
+   var live=Current();
+   var scene=local?p:new Profile{FileName=live.FileName,Heretic=live.Heretic,AdapterPath=live.AdapterPath,
+    Context=Math.Min(p.Context,contextLimit>0?contextLimit:32768),Tools=p.Tools.Where(checks.ContainsKey).ToArray(),Parameters=p.Parameters};
+   var o=new Options{FileName=scene.FileName,Heretic=scene.Heretic,AdapterPath=scene.AdapterPath,Context=scene.Context,Tune=scene.Parameters};
+   if(!CanSelect(o.FileName))throw new IOException("请先下载预设需要的模型。");
+   ValidateFile(o.FileName);
+   if((o.Heretic&&!Compatible(o.FileName))||(o.AdapterPath!=null&&(!File.Exists(o.AdapterPath)||!edition.Items.Cast<ComboBoxItem>().Any(x=>SamePath.Equals(o.AdapterPath,x.Tag as string)))))
     throw new IOException("预设所需的 LoRA 不可用。");
-   int max=GgufContext.Read(o.FileName);
-   o.Context=!local&&max>0?Math.Min(max,p.Context):p.Context;
-   var problem=ContextError(o.Context,max);if(problem!=null)throw new IOException(problem);
+   var problem=ContextError(o.Context,GgufContext.Read(o.FileName));if(problem!=null)throw new IOException(problem);
    var missing=p.Tools.Where(k=>!checks.ContainsKey(k)).ToArray();
-   if(local&&missing.Length>0)throw new IOException("预设缺少 MCP："+String.Join("、",missing)+"。请先安装。");
-   var keys=p.Tools.Where(checks.ContainsKey).Distinct().ToArray();
-   if(keys.Length==0&&p.Tools.Length>0)throw new IOException("请先安装预设需要的 MCP："+String.Join("、",missing));
-   editDelay.Stop();
+   if(local&&missing.Length>0)throw new IOException("缺少 MCP："+String.Join("、",missing)+"。请先安装。");
+   o.Tune.Apply(LaunchTemplate());
+   string file=TuneFile(o.FileName);
+   string prior=File.Exists(file)?File.ReadAllText(file):null;
    var before=active.Keys.ToArray();
-   StoreTools(keys);
-   try{Persist(o);}
-   catch{StoreTools(before);throw;}
-   saved=o;Reset();
-   ProfileNotice("已应用「"+p.Name+"」 · "+Length(o.Context)+" · "+keys.Length+" 项 MCP。"+
-    (missing.Length>0?"已跳过未安装的 "+String.Join("、",missing)+"。":"")+
-    (running?"重启服务后生效。":"启动服务时生效。"),false);
-  }catch(Exception ex){ProfileNotice("无法应用预设："+ex.Message,true);}
+   editDelay.Stop();
+   StoreTools(scene.Tools);
+   try{
+    SaveResourceFile(file,o.Tune);
+    try{Persist(o);}
+    catch{if(prior==null)File.Delete(file);else ReplaceConfig(file,prior,null);throw;}
+   }catch{StoreTools(before);throw;}
+   saved=o;Reset();SyncScenes(p);
+
+   string note="已应用「"+p.Name+"」 · "+Length(o.Context)+" · "+scene.Tools.Length+" 项 MCP。"+
+    (missing.Length>0?"已跳过未安装的 "+String.Join("、",missing)+"。":"")+(running?"重启服务后生效。":"启动服务时生效。");
+   Message(note);SceneStatus(note);Record("预设",note);
+   return true;
+  }catch(Exception ex){
+   SyncScenes();string msg="无法应用预设："+ex.Message;
+   Message(msg,true);SceneStatus(msg,true);Record("预设",msg,true);
+   return false;
+  }
  }
  void SetupExtras(){
-  Profiles.SelectionChanged+=(s,e)=>ProfileDetails();
-  Btn("UseProfile").Click+=(s,e)=>ApplyProfile();
-  Btn("SaveProfile").Click+=(s,e)=>EditProfile(false);
-  Btn("DeleteProfile").Click+=(s,e)=>EditProfile(true);
-  Btn("CancelProfile").Click+=(s,e)=>EndEdit();
-  Btn("ConfirmProfile").Click+=(s,e)=>ConfirmProfile();
-  UI<TextBox>("ProfileName").TextChanged+=(s,e)=>UpdateProfileAction();
-  try{LoadProfiles();}catch(Exception ex){Record("预设",ex.Message,true);Btn("SaveProfile").IsEnabled=false;Profiles.ItemsSource=builtins;Profiles.SelectedIndex=0;}
+  Profiles.SelectionChanged+=(s,e)=>{if(!syncingScenes)ApplyProfile(Profiles.SelectedItem as Profile);};
+  Btn("ManageScene").Click+=(s,e)=>Navigate("Tune");
+  try{LoadProfiles();}catch(Exception ex){profileError=true;Record("预设",ex.Message,true);Profiles.ItemsSource=builtins;}
+
   Record("服务","管理器已打开。");
   InitDisplay();
-  estimateTimer.Tick+=(s,e)=>{TrackResources();RefreshEstimate();};
+  estimateTimer.Tick+=(s,e)=>TrackResources();
+  var liveTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(3)};
+  liveTimer.Tick+=(s,e)=>{if(w.IsVisible&&w.WindowState!=WindowState.Minimized)RefreshEstimate();};
+  w.Activated+=(s,e)=>RefreshEstimate();
+  w.Closed+=(s,e)=>{liveTimer.Stop();estimateTimer.Stop();};
+  liveTimer.Start();
   estimateTimer.Start();RefreshEstimate();
  }
 
@@ -225,32 +213,33 @@ partial class Picker {
   if(interval>1)blocks=Math.Max(1,(blocks-field("nextn_predict_layers"))/interval);
   return (double)tokens*blocks*kv*((double)key+value)*34/32/GiBBytes;
  }
- static string Forecast(double weights,double kv,Performance.Sample hw,bool restart,out string tip,out bool warn){
+ static string Forecast(double weights,double kv,double layerShare,Performance.Sample hw,bool restart,bool calibrated,out string tip,out int level){
   // Remove only the outgoing engine, leaving other applications and driver reservations intact.
   bool gpuKnown=hw.vram>0&&(!restart||hw.modelVram>=0);
   bool ramKnown=hw.ram>0&&(!restart||hw.modelRam>=0);
-  double gpuBase=Math.Max(0,hw.vused-(restart?hw.modelVram:0));
-  double ramBase=Math.Max(0,hw.ram-hw.available-(restart?hw.modelRam:0));
-  double total=weights+Math.Max(0,kv)+1;
-  double gpu=Math.Min(total,Math.Max(0,hw.vram-hw.reserved-(gpuKnown?gpuBase:0)-2));
-  double ram=total-gpu;
+  var budget=new ResourceBudget(hw,restart);
+  var estimate=budget.Estimate(weights,kv,layerShare);
+  double gpuBase=budget.GpuBase,ramBase=budget.RamBase;
+  double gpu=estimate.Gpu,ram=estimate.Ram,total=gpu+ram;
   double gpuLimit=hw.vram-hw.reserved;
   double ramLeft=hw.ram-ramBase-ram;
   Func<double,string> amount=n=>n.ToString("0.0")+" GiB";
   Func<double,double,string> usage=(used,cap)=>used.ToString("0.0")+" / "+amount(cap)+" ("+(used/cap).ToString("0%")+")";
   bool full=gpuKnown&&ramKnown;
-  warn=full&&ramLeft<1||gpuKnown&&gpu<1;
-  string risk=!gpuKnown?"显存分配未知":!ramKnown?"内存基线未知":ramLeft<0?"内存超出 "+amount(-ramLeft):ramLeft<1?"内存紧张":gpu<1?"显存紧张":kv<0?"未计 KV":"预计可容纳";
+  double gpuLeft=gpuLimit-gpuBase-gpu;
+  level=full&&!calibrated?budget.Level(estimate):-1;
+  string risk=!gpuKnown?"显存分配未知":!ramKnown?"内存基线未知":calibrated?"":RiskText(level,gpuLeft);
+  if(kv<0&&level==0){level=-1;risk="未计 KV，余量待确认";}
   string split=hw.vram>0?"显存 "+amount(gpu)+"    内存 "+amount(ram):"总需求 "+amount(total);
   string first="理论预估   ·   "+split+(kv<0?"    KV 未知":"    含 KV "+kv.ToString("0.00")+" GiB");
   string second=(restart?"重载后总占用":"加载后总占用")+"   ·   显存 "+(gpuKnown?usage(gpuBase+gpu,hw.vram):"未知")+
-   "    内存 "+(full?usage(ramBase+ram,hw.ram):"未知")+"    ·    "+risk;
-  tip="全量加载估算，权重及 LoRA "+weights.ToString("0.00")+" GiB，额外开销约 1 GiB，预留 2 GiB 显存。\n"+
-   (kv<0?"缺少可靠元数据，未计入 KV。":"Q8_0 KV 已计入一次。实际按层分布在显存或内存，未单独估算两端的 KV。")+"\n"+
+   "    内存 "+(full?usage(ramBase+ram,hw.ram):"未知")+(risk.Length>0?"    ·    "+risk:"");
+  tip="全量加载估算，权重及 LoRA "+weights.ToString("0.00")+" GiB，额外开销约 1 GiB。"+(layerShare>=0?"按手动卸载层数比例粗估。":"自动分配时预留 2 GiB 显存。")+"\n"+
+   (kv<0?"缺少可靠元数据，未计入 KV。":"所选精度的 KV 已计入一次。实际按层分布在显存或内存，未单独估算两端的 KV。")+"\n"+
    (restart?"先扣除当前推理进程的工作集和独立显存，再估算新模型。":"按当前系统占用加上模型需求估算。")+"\n"+
    (gpuKnown?"预计可用显存 "+amount(Math.Max(0,gpuLimit-gpuBase-gpu))+"（扣除驱动预留 "+amount(hw.reserved)+"）。":"显存基线不可用，模型分配仅供参考。")+
    (full?"预计可用内存 "+amount(Math.Max(0,ramLeft))+"。":"无法可靠计算的总占用显示为未知。")+
-   "\n按需加载、内存映射、混合注意力和 MCP 会影响实际占用。";
+   "\n按需加载、内存映射、混合注意力和 MCP 会影响实际占用。"+(calibrated?"\n风险提示以同配置服务实测或跑分校准为准。":RiskHelp);
   return first+"\n"+second;
  }
  async void RefreshEstimate(){
@@ -258,7 +247,7 @@ partial class Picker {
   var view=Text("Estimate");var o=Current();
   if(o.FileName==null||ContextError(o.Context,contextLimit)!=null){
    Text("Calibrated").Text="";
-   view.Text="资源预估   ·   请选择有效的模型和上下文";view.ToolTip=null;return;
+   view.Foreground=Ink(RiskColor(-1));view.Text="资源预估   ·   请选择有效的模型和上下文";view.ToolTip=null;return;
   }
   estimating=true;bool retry=false;
   try{
@@ -269,16 +258,15 @@ partial class Picker {
     double size=WeightSize(o.FileName)+(extra==null?0:WeightSize(extra));
     hw.Hardware();
     if(service!=0)engineMemory.Read(this,hw,service);
-    return new[]{size,CacheSizeFor(o.FileName,o.Context)};
+    return new[]{size,TunedCache(o),LayerShare(o)};
    });
    if(!SameOptions(o,Current())||pid!=service){retry=true;return;}
-   string tip;bool warn;
-   ShowHistory(o,hw,service!=0);
-   view.Text=Forecast(info[0],info[1],hw,service!=0,out tip,out warn);
-   view.Foreground=Ink(warn?"#A45018":"#36586A");
+   string tip;int level;
+   bool calibrated=ShowHistory(o,hw,service!=0);
+   view.Text=Forecast(info[0],info[1],info[2],hw,service!=0,calibrated,out tip,out level);
+   view.Foreground=Ink(RiskColor(level));
    view.ToolTip=tip;
-  }catch(Exception ex){Text("Calibrated").Text="";view.Text="资源预估   ·   暂不可用";view.ToolTip=ex.Message;}
+  }catch(Exception ex){Text("Calibrated").Text="";view.Foreground=Ink(RiskColor(-1));view.Text="资源预估   ·   暂不可用";view.ToolTip=ex.Message;}
   finally{estimating=false;if(retry)RefreshEstimate();}
  }
 }
-

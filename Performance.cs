@@ -109,7 +109,7 @@ partial class Picker {
    public string device="未检测到 NVIDIA 数据",load="—",temp="—",process="—";
    public double ram,available,vram,vused,stamp,seconds,tokens,input,inputSeconds,active,queue,decoded=-1;
    public double completedRate;
-   public bool metrics;
+   public bool metrics,hasActivity;
    public int id,task=-1;
    public void Hardware(){
     var mem=new Memory();mem.size=(uint)Marshal.SizeOf(mem);
@@ -144,6 +144,7 @@ partial class Picker {
     values.TryGetValue("predicted_tokens_seconds",out completedRate);
     values.TryGetValue("prompt_tokens_total",out input);
     values.TryGetValue("prompt_seconds_total",out inputSeconds);
+    hasActivity=values.ContainsKey("requests_processing")&&values.ContainsKey("requests_deferred")&&values.ContainsKey("prompt_tokens_total");
     values.TryGetValue("requests_processing",out active);
     values.TryGetValue("requests_deferred",out queue);
     metrics=values.TryGetValue("tokens_predicted_total",out tokens)&&values.TryGetValue("tokens_predicted_seconds_total",out seconds);

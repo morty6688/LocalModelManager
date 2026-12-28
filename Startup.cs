@@ -161,7 +161,7 @@ partial class Picker {
   if(startup.StartHidden&&HasTray)w.Hide();
   await Refresh(true);
   if(shutdown)return;
-  timer.Start();RefreshEstimate();
+  timer.Start();RefreshEstimate();CheckManager(false,false);
   if(!startup.AutoModel||running||busy)return;
   if(Text("State").Text!="已停止"||prefsText==null||!SameOptions(Current(),saved)){
    const string note="自动启动已跳过，请在启动台确认服务状态和保存的模型配置。";

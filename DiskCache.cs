@@ -38,7 +38,7 @@ partial class Picker {
   var settings=ReadCache();
   if(!settings.Enabled)return "";
   // Separate incompatible model, adapter and engine states even when their token prefixes match.
-  string identity=CacheIdentity(model.FileName)+"\n"+CacheIdentity(extra)+"\n"+CacheIdentity(exe)+"\n"+model.Context;
+  string identity=CacheIdentity(model.FileName)+"\n"+CacheIdentity(extra)+"\n"+CacheIdentity(exe)+"\n"+model.Context+TuneSuffix(model);
   string key;
   using(var hash=System.Security.Cryptography.SHA256.Create())
    key=BitConverter.ToString(hash.ComputeHash(utf.GetBytes(identity)),0,16).Replace("-","").ToLowerInvariant();

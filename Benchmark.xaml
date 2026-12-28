@@ -1,0 +1,82 @@
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="#18283B">
+ <UserControl.Resources>
+  <Style TargetType="Border" x:Key="Card"><Setter Property="Background" Value="White"/><Setter Property="CornerRadius" Value="10"/><Setter Property="BorderBrush" Value="#DCE3E9"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="16"/><Setter Property="Margin" Value="0,14,0,0"/></Style>
+  <Style TargetType="TextBlock" x:Key="Help"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="#53697D"/><Setter Property="FontSize" Value="13"/><Setter Property="LineHeight" Value="21"/></Style>
+ </UserControl.Resources>
+ <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+  <StackPanel Margin="28,18,28,24">
+   <TextBlock Text="模型跑分" FontSize="25" FontWeight="Bold"/>
+   <TextBlock Style="{StaticResource Help}" Margin="0,5,0,0" Text="比较不同上下文长度下的生成速度、首字延迟和资源占用。测试不会修改启动台或预设。"/>
+   <Border Style="{StaticResource Card}"><StackPanel>
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="4*"/><ColumnDefinition Width="2.5*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+     <StackPanel Margin="0,0,14,0">
+      <TextBlock FontWeight="DemiBold" Text="测试模型" Margin="0,0,0,6"/>
+      <ComboBox Name="BenchWeights" DisplayMemberPath="Label" AutomationProperties.Name="测试模型" MinHeight="35">
+       <ComboBox.ItemContainerStyle>
+        <Style TargetType="ComboBoxItem">
+         <Setter Property="AutomationProperties.Name" Value="{Binding Label}"/>
+         <Setter Property="ToolTip" Value="{Binding FileName}"/>
+        </Style>
+       </ComboBox.ItemContainerStyle>
+      </ComboBox>
+     </StackPanel>
+     <StackPanel Grid.Column="1" Margin="0,0,14,0">
+      <TextBlock FontWeight="DemiBold" Text="测试版本" Margin="0,0,0,6"/>
+      <ComboBox Name="BenchEdition" AutomationProperties.Name="测试版本" MinHeight="35" ToolTip="仅用于本次跑分。自选 LoRA 请确认与底模匹配。">
+       <ComboBoxItem Content="跟随测试配置"/>
+       <ComboBoxItem Content="原版"/>
+       <ComboBoxItem Content="去锁版" IsEnabled="False"/>
+      </ComboBox>
+     </StackPanel>
+     <StackPanel Grid.Column="2">
+      <TextBlock FontWeight="DemiBold" Text="测试配置" Margin="0,0,0,6"/>
+      <ComboBox Name="BenchSource" AutomationProperties.Name="测试配置" MinHeight="35"/>
+     </StackPanel>
+    </Grid>
+    <Border Background="#EDF8F5" CornerRadius="7" Padding="13,11" Margin="0,12,0,14">
+     <StackPanel><TextBlock Name="BenchModel" TextWrapping="Wrap" FontWeight="DemiBold" Foreground="#086B5A"/><TextBlock Name="BenchParams" Style="{StaticResource Help}" Margin="0,4,0,0"/></StackPanel>
+    </Border>
+    <DockPanel>
+     <Button DockPanel.Dock="Right" Name="BenchStart" Background="#087765" Foreground="White" Content="开始跑分" Margin="12,0,0,0"/>
+     <TextBlock Text="上下文长度" VerticalAlignment="Center" Margin="0,0,10,0"/>
+     <TextBlock Name="SizeCount" VerticalAlignment="Center" FontWeight="DemiBold" Foreground="#087765"/>
+    </DockPanel>
+    <StackPanel Name="SizeGroups" Margin="0,6,0,0">
+     <WrapPanel Name="Sizes" AutomationProperties.Name="常用上下文长度"/>
+     <Expander Name="MoreContexts" Header="更多档位" Margin="0,4,0,0" Foreground="#53697D" IsExpanded="False">
+      <WrapPanel Name="ExtraSizes" Margin="0,4,0,0" AutomationProperties.Name="更多上下文长度"/>
+     </Expander>
+    </StackPanel>
+    <TextBlock Style="{StaticResource Help}" Margin="0,5,0,0" Text="最多勾选 4 档，从小到大依次加载模型。跑分时不启用 MCP 和磁盘提示词缓存。"/>
+    <TextBlock Name="BenchState" Foreground="#087765" TextWrapping="Wrap" Margin="0,9,0,0"/>
+    <ProgressBar Name="BenchProgress" Visibility="Collapsed" Height="4" Margin="0,9,0,0" Foreground="#087765" IsIndeterminate="True"/>
+   </StackPanel></Border>
+   <Border Style="{StaticResource Card}"><StackPanel>
+    <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Help}" Text="当前模型 · 最近 10 条"/><TextBlock Text="跑分记录" FontSize="16" FontWeight="DemiBold"/></DockPanel>
+    <TextBlock Style="{StaticResource Help}" Margin="0,6,0,0" Text="固定短提示生成 64 个 token，不填满上下文。首字延迟从发送请求算起，不含模型加载时间。显存峰值为采样值。"/>
+    <Border Margin="0,5,0,0">
+     <Grid>
+      <TextBlock Name="NoScores" Foreground="#60768B" Text="暂无跑分记录" HorizontalAlignment="Center" Margin="0,14"/>
+      <ItemsControl Name="Scores">
+       <ItemsControl.ItemTemplate>
+        <DataTemplate>
+         <Border BorderBrush="#E5EBEF" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,10,0,5">
+          <StackPanel>
+           <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontSize="13" Foreground="#60768B" Margin="14,0,0,0"/>
+            <TextBlock Text="{Binding Model}" ToolTip="{Binding Path}" FontWeight="DemiBold" Foreground="#086B5A" TextWrapping="Wrap"/>
+           </DockPanel>
+           <TextBlock Text="{Binding Settings}" Margin="0,4,0,0" FontSize="13" Foreground="#53697D" TextWrapping="Wrap"/>
+           <TextBlock Text="{Binding Result}" Margin="0,4,0,0" FontSize="13" TextWrapping="Wrap"/>
+          </StackPanel>
+         </Border>
+        </DataTemplate>
+       </ItemsControl.ItemTemplate>
+      </ItemsControl>
+     </Grid>
+    </Border>
+   </StackPanel></Border>
+  </StackPanel>
+ </ScrollViewer>
+</UserControl>

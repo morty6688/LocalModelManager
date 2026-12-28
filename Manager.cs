@@ -16,6 +16,8 @@ partial class Picker {
  const string qwen="Qwen4-35B-A3B-UD-IQ3_XXS-00001-of-00002.gguf";
  const string lora="Qwen4-35B-A3B-Uncensored-Heretic-v3-LoRA.gguf";
  class Options {
+  internal Tuning Tune=new Tuning();
+  internal string LiveArgs;
   public string FileName {get;set;}
   public int Context {get;set;}
   public Dictionary<string,int> Contexts {get;set;}
@@ -85,7 +87,7 @@ partial class Picker {
  }
  Options Current(){
   var f=weights.SelectedItem as Weight;
-  return new Options{FileName=f==null?null:f.FileName,Context=Tokens(context.Text),AdapterPath=SelectedAdapter(),Heretic=edition.SelectedIndex==1};
+  return new Options{Tune=ReadTuning(f==null?null:f.FileName),FileName=f==null?null:f.FileName,Context=Tokens(context.Text),AdapterPath=SelectedAdapter(),Heretic=edition.SelectedIndex==1};
  }
  static bool SameOptions(Options a,Options b){
   return a!=null&&b!=null&&SamePath.Equals(a.FileName,b.FileName)&&SamePath.Equals(a.AdapterPath,b.AdapterPath)&&a.Context==b.Context&&a.Heretic==b.Heretic;
@@ -144,7 +146,7 @@ partial class Picker {
 
  }
  void Lock(bool on){
-  UI<DockPanel>("PresetBar").IsEnabled=UI<DockPanel>("ProfileEdit").IsEnabled=!on;
+  UI<DockPanel>("PresetBar").IsEnabled=!on;
   busy=on;UI<StackPanel>("Nav").IsEnabled=!on;
   UI<UniformGrid>("Cards").IsEnabled=UI<StackPanel>("Actions").IsEnabled=UI<Grid>("Settings").IsEnabled=Btn("Save").IsEnabled=!on;
   Btn("Chat").IsEnabled=!on;Btn("Stop").IsEnabled=running&&!on;
@@ -157,7 +159,7 @@ partial class Picker {
  }
  Options FromProcess(Service svc){
   string arg=Arg(svc.Arguments,"--lora");string file=arg==""?null:Absolute(arg);bool known=SamePath.Equals(file,adapter);
-  return new Options{FileName=Absolute(Arg(svc.Arguments,"-m")),Heretic=known,AdapterPath=known?null:file,Context=Tokens(Arg(svc.Arguments,"-c"))};
+  return new Options{LiveArgs=svc.Arguments,FileName=Absolute(Arg(svc.Arguments,"-m")),Heretic=known,AdapterPath=known?null:file,Context=Tokens(Arg(svc.Arguments,"-c"))};
  }
  void Setup(){
   prefs=SettingFile("manager.json");LoadDestinations();LoadSources();
@@ -192,12 +194,12 @@ partial class Picker {
   };
   Btn("CopyApi").Click+=(s,e)=>{try{Clipboard.SetText(url+"v1");Message("已复制 "+url+"v1");}catch(Exception ex){Message(ex.Message,true);}};
   Btn("Save").Click+=(s,e)=>Run(false);Btn("Stop").Click+=(s,e)=>Run(true);
-  SetupStartup();SetupNavigation();SetupExtras();BudgetInit();
+  SetupStartup();SetupMaintenance();SetupNavigation();SetupExtras();BudgetInit();
   w.Closing+=(s,e)=>{if(busy)e.Cancel=true;else if(editDelay.IsEnabled&&!SaveOptions())e.Cancel=true;};
   w.Height=Math.Min(w.Height,SystemParameters.WorkArea.Height-20);w.Width=Math.Min(w.Width,SystemParameters.WorkArea.Width-20);
   Reset();State("正在检查");Lock(true);
   w.Loaded+=OnManagerLoaded;
-  timer.Tick+=async(s,e)=>{if(!busy&&!checking)await Refresh(false);};
+  timer.Tick+=async(s,e)=>{if(!busy&&!checking){await Refresh(false);PollIdle();}};
  }
  async Task Refresh(bool initial, bool force=false){
   checking=true;
@@ -225,7 +227,7 @@ partial class Picker {
   using(var br=new BinaryReader(File.OpenRead(path)))if(br.ReadUInt32()!=0x46554747)throw new Exception("文件不是有效的 GGUF 模型。");
  }
  string Alias(Options o){return (Compatible(o.FileName)?"Qwen4-35B-A3B":Short(o.FileName))+(o.Heretic?"-Heretic-v3":o.AdapterPath!=null?"-LoRA":"");}
- string Arguments(Options o){
+ string Arguments(Options o,bool bench=false){
   if(!File.Exists(exe))throw new Exception("请先在运行环境中安装 llama.cpp 和 CUDA 运行库。");
   ValidateFile(o.FileName);
   string extra=o.Heretic?adapter:o.AdapterPath;
@@ -233,11 +235,10 @@ partial class Picker {
   string problem=ContextError(o.Context,GgufContext.Read(o.FileName));
   if(problem!=null)throw new Exception(problem);
   if(o.Heretic&&!Compatible(o.FileName))throw new Exception("此模型缺少匹配的 LoRA。");
-  string line=File.ReadLines(SettingFile("launch.cmd")).First(x=>x.StartsWith(SharedConfig?@"engine\bin\llama-server.exe ":@"bin\llama-server.exe "));
-  string tail=line.Substring(line.IndexOf("--host",StringComparison.Ordinal));
+  string tail=o.Tune.Apply(LaunchTemplate());
   if(!Regex.IsMatch(tail,@"(?:^|\s)--metrics(?:\s|$)"))tail+=" --metrics";
   tail=Regex.Replace(tail,@" -c \d+ "," -c "+o.Context+" ");
-  tail+=CacheArgs(o,extra);
+  if(bench)tail=Regex.Replace(tail,@"--mcp-servers-config\s+\S+","");else tail+=CacheArgs(o,extra);
   return "-m \""+o.FileName+"\" --alias \""+Alias(o)+"\" "+tail.Replace("%EXTRA%",extra!=null?"--lora \""+extra+"\"":"");
  }
  void Verify(Options o){

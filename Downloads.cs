@@ -127,6 +127,8 @@ partial class Picker {
       chatWindow.Activate();return;
      }
      page=ChatPage();break;
+    case "Tune":page=OpenTuning();break;
+    case "BenchPage":page=OpenBenchmark();break;
     case "Logs":page=OpenLogs();break;
     case "Monitor":
      if(performance==null)performance=new Performance(this);
@@ -196,6 +198,7 @@ partial class Picker {
   Action<string> error=text=>{Record("设置",text,true);status.Text=text;status.Foreground=Ink("#A53227");};
   Action<string> savedNotice=text=>{status.Text=text;status.Foreground=Ink("#087765");};
   BindStartup(view,savedNotice,error);
+  BindMaintenance(view,savedNotice,error);
   BindDisplay(view,savedNotice,error);
   Action syncFolder=()=>{
    path.Text=ModelsRoot;path.ToolTip=ModelsRoot;
@@ -316,8 +319,13 @@ partial class Picker {
   public int parts{get;set;}
   public string state{get;set;}
   public long Bytes{get{return size;}}
-  
-  
+  public string Guide{get{
+   var m=System.Text.RegularExpressions.Regex.Match(Label,@"(?:^|[-_.])(?:(UD)-)?(?:I?Q([1-8])(?:_[A-Z0-9]+)*|([B]?F16|F32))$",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+   if(!m.Success)return "查看模型卡";
+   if(m.Groups[3].Success)return m.Groups[3].Value.ToUpperInvariant()+" · 浮点";
+   int bits=int.Parse(m.Groups[2].Value);
+   return bits+" 位 · "+(bits<=2?"极限压缩":bits==3?"节省空间":bits==4?"均衡":"精度优先");
+  }}
   public string Label{get{return Path.GetFileNameWithoutExtension(name);}}
   public string SizeText{get{return Format(size);}}
  }
@@ -356,6 +364,10 @@ partial class Picker {
 
   }
   void Filter(){
+   var card=ButtonFor("ModelCard");
+   card.Visibility=repoId==null?Visibility.Collapsed:Visibility.Visible;
+   card.ToolTip="在浏览器查看"+(resolved=="ms"?"魔搭":"Hugging Face")+"发布者提供的模型介绍和使用说明";
+   list.Columns[1].Visibility=IsLora?Visibility.Collapsed:Visibility.Visible;
    string key=filter.Text.Trim();
    var rows=options.Where(v=>v.name.IndexOf(key,StringComparison.OrdinalIgnoreCase)>=0).ToList();
    list.ItemsSource=rows;if(rows.Count==1)list.SelectedIndex=0;
@@ -402,6 +414,12 @@ partial class Picker {
    window=main.ModelView("Downloads");
    repo=Elem<ComboBox>("Repo");filter=Elem<TextBox>("Filter");
    bar=Elem<ProgressBar>("Bar");list=Elem<DataGrid>("Files");
+   ButtonFor("ModelCard").Click+=(s,e)=>{
+    if(String.IsNullOrEmpty(repoId))return;
+    var site=resolved=="ms"?"https://modelscope.cn/models/":"https://huggingface.co/";
+    try{Process.Start(new ProcessStartInfo(site+repoId){UseShellExecute=true});}
+    catch(Exception ex){Info(ex.Message,true);}
+   };
    repo.Text="unsloth/Qwen4-35B-A3B-GGUF";
    try{
     var last=codec.Deserialize<Map>(File.ReadAllText(lastFile));
@@ -425,7 +443,7 @@ partial class Picker {
    ButtonFor("SourceSettings").Click+=(s,e)=>main.OpenSources();
    filter.TextChanged+=(s,e)=>Filter();
    list.SelectionChanged+=(s,e)=>Inputs();
-   list.LoadingRow+=(s,e)=>{var v=e.Row.Item as Variant;if(v!=null)e.Row.ToolTip=v.name;};
+   list.LoadingRow+=(s,e)=>{var v=e.Row.Item as Variant;e.Row.ToolTip=IsLora&&v!=null?v.name:null;};
    ButtonFor("Search").Click+=(s,e)=>Run("search");
    ButtonFor("Lookup").Click+=(s,e)=>Run("list");
    ButtonFor("GetModel").Click+=(s,e)=>Run("download");
@@ -451,7 +469,7 @@ partial class Picker {
     var names=codec.ConvertToType<List<string>>(data["items"]);
     if(names.Count==0)throw new Exception("没有搜索到公开 GGUF 仓库，请更换关键词。");
     loading=true;repo.ItemsSource=names;repo.SelectedIndex=0;loading=false;
-    filter.Clear();options.Clear();Filter();
+    repoId=null;filter.Clear();options.Clear();Filter();
     Info("找到 "+names.Count+" 个仓库，选择后点击「查看版本」。");
     window.Dispatcher.BeginInvoke(new Action(()=>{if(window.IsVisible)repo.IsDropDownOpen=true;}));
    }else if(kind=="list"){

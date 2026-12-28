@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,23 +16,94 @@ partial class Picker {
   if(restoreLayout==null)return;
   var restore=restoreLayout;restoreLayout=null;restore();
  }
- void TileWithChat(Window popup){
-  var area=SystemParameters.WorkArea;
-  if(area.Width<1200||area.Height<620||!area.Contains(new Point(w.Left+w.ActualWidth/2,w.Top+w.ActualHeight/2)))return;
+ static class ChatSnap {
+  [StructLayout(LayoutKind.Sequential)]
+  internal struct Box {public int Left,Top,Right,Bottom;}
+  // INPUT contains a pointer-aligned union. The project targets x64.
+  [StructLayout(LayoutKind.Explicit,Size=40)]
+  struct Input {
+   [FieldOffset(0)] public uint type;
+   [FieldOffset(8)] public ushort key;
+   [FieldOffset(12)] public uint flags;
+  }
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+  [DllImport("user32.dll")] static extern uint SendInput(uint count,Input[] inputs,int size);
+  [DllImport("user32.dll")] static extern bool IsWindowArranged(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd,out Box rect);
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd,IntPtr after,int x,int y,int width,int height,uint flags);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr hwnd,int attr,out Box rect,int size);
+  [StructLayout(LayoutKind.Sequential)]
+  struct Placement {
+   public int size,flags,show,minX,minY,maxX,maxY;
+   public Box bounds;
+  }
+  [DllImport("user32.dll")] static extern bool GetWindowPlacement(IntPtr hwnd,ref Placement placement);
+  [DllImport("user32.dll")] static extern bool SetWindowPlacement(IntPtr hwnd,ref Placement placement);
+  internal static void ClearSnap(IntPtr hwnd){
+   // Updating WPF bounds alone leaves Windows treating the restored window as snapped.
+   var p=new Placement{size=Marshal.SizeOf(typeof(Placement))};
+   if(Arranged(hwnd)&&GetWindowPlacement(hwnd,ref p))SetWindowPlacement(hwnd,ref p);
+  }
+  internal static IntPtr Handle(Window window){return new System.Windows.Interop.WindowInteropHelper(window).Handle;}
+  internal static bool Arranged(IntPtr hwnd){
+   try{return IsWindowArranged(hwnd);}catch(EntryPointNotFoundException){return false;}
+  }
+  internal static bool Snap(IntPtr hwnd,ushort arrow){
+   if(hwnd==IntPtr.Zero||Arranged(hwnd)||IntPtr.Size!=8)return false;
+   foreach(int key in new[]{16,17,18,91,92,37,39})if(GetAsyncKeyState(key)<0)return false;
+   var keys=new[]{new Input{type=1,key=91},new Input{type=1,key=arrow},
+    new Input{type=1,key=arrow,flags=2},new Input{type=1,key=91,flags=2}};
+   return GetForegroundWindow()==hwnd&&SendInput(4,keys,40)==4;
+  }
+  internal static void Fit(IntPtr hwnd,System.Drawing.Rectangle area){
+   Box raw,visible;
+   if(!GetWindowRect(hwnd,out raw))return;
+   if(DwmGetWindowAttribute(hwnd,9,out visible,16)!=0)visible=raw;
+   int left=visible.Left-raw.Left,top=visible.Top-raw.Top;
+   SetWindowPos(hwnd,IntPtr.Zero,area.Left-left,area.Top-top,
+    area.Width+left+raw.Right-visible.Right,area.Height+top+raw.Bottom-visible.Bottom,0x14);
+  }
+ }
+ async void TileWithChat(Window popup){
+  var main=ChatSnap.Handle(w);
+  var area=System.Windows.Forms.Screen.FromHandle(main).WorkingArea;
+  var scale=PresentationSource.FromVisual(w).CompositionTarget.TransformToDevice;
+  if(area.Width/scale.M11<1200||area.Height/scale.M22<620){popup.Show();return;}
   var bounds=w.RestoreBounds;
   var state=w.WindowState;
   double minimum=w.MinWidth;
-  restoreLayout=()=>{
-   w.WindowState=WindowState.Normal;w.MinWidth=minimum;
+  Action restore=()=>{
+   w.WindowState=WindowState.Normal;ChatSnap.ClearSnap(main);w.MinWidth=minimum;
    w.Left=bounds.Left;w.Top=bounds.Top;w.Width=bounds.Width;w.Height=bounds.Height;
    w.WindowState=state;
   };
-  w.WindowState=WindowState.Normal;w.MinWidth=620;
-  w.Width=Math.Max(620,Math.Min(1080,Math.Floor(area.Width*.49)));
-  w.Left=area.Left;w.Top=area.Top;w.Height=area.Height;
-  popup.WindowStartupLocation=WindowStartupLocation.Manual;
-  popup.Left=w.Left+w.Width;popup.Top=area.Top;popup.Width=area.Width-w.Width;popup.Height=area.Height;
+  restoreLayout=restore;
+  Func<bool> active=()=>restoreLayout==restore&&chatWindow==popup&&!chatClosing;
+  try{
+   w.WindowState=WindowState.Normal;ChatSnap.ClearSnap(main);w.MinWidth=600;
+   popup.WindowStartupLocation=WindowStartupLocation.Manual;
+   popup.Width=area.Width/scale.M11/2;popup.Height=area.Height/scale.M22;
+   popup.Left=area.Left/scale.M11+popup.Width;popup.Top=area.Top/scale.M22;
+   popup.ShowActivated=false;popup.Show();
+   var chat=ChatSnap.Handle(popup);
+   if(ChatSnap.Snap(main,0x25)){
+    await Task.Delay(260);
+    if(!active())return;
+    if(ChatSnap.Arranged(main)&&popup.Activate()&&ChatSnap.Snap(chat,0x27)){
+     await Task.Delay(300);
+     if(!active()||ChatSnap.Arranged(chat)&&ChatSnap.Arranged(main))return;
+    }
+   }
+   if(!active())return;
+   var left=area;left.Width=area.Width/2;
+   var right=area;right.X=left.Right;right.Width=area.Right-left.Right;
+   ChatSnap.ClearSnap(main);ChatSnap.ClearSnap(chat);
+   ChatSnap.Fit(main,left);ChatSnap.Fit(chat,right);
+   if(w.IsActive)popup.Activate();
+  }catch(Exception ex){if(active()){popup.Close();ChatStatus(ex.Message);}}
  }
+
  void ToggleChatWindow(){
   if(chatWindow!=null){chatWindow.Close();return;}
   if(busy||chatClosing)return;
@@ -52,7 +124,7 @@ partial class Picker {
   frame.Children.Remove(chatPage);chatWindow=popup;
   button.Content="放回主窗口";button.ToolTip="关闭独立窗口并将聊天放回主窗口";
   try{
-   popup.Content=chatPage;Navigate("Monitor");TileWithChat(popup);popup.Show();popup.Activate();
+   popup.Content=chatPage;Navigate("Monitor");TileWithChat(popup);
   }catch(Exception ex){popup.Close();ChatStatus(ex.Message);}
  }
  WebView2 chatView;
@@ -227,6 +299,18 @@ partial class Picker {
      // Mobile Llama Chat uses --sidebar-reveal for both the drawer and the
      // content translation. It does not render its desktop resize grip.
      style.textContent+=`
+      @media (forced-colors: none){
+       :root{--lmm-rail:#48677382;--lmm-hover:#22736eb1;--lmm-drag:#087765}
+       :root.dark,.dark,[data-theme=dark]{--lmm-rail:#9ec5c566;--lmm-hover:#91c5c1aa;--lmm-drag:#50ddc3}
+       html,body,body *:not(.scrollbar-none):not(.no-scrollbar){scrollbar-color:auto!important}
+       *::-webkit-scrollbar{width:12px!important;height:12px!important}
+       *::-webkit-scrollbar-button{display:none!important}
+       *::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent!important}
+       *::-webkit-scrollbar-thumb{border:4px solid transparent!important;border-radius:12px!important;background:transparent!important;background-clip:padding-box!important}
+       html:hover::-webkit-scrollbar-thumb,body:hover::-webkit-scrollbar-thumb,body *:hover::-webkit-scrollbar-thumb{background-color:var(--lmm-rail)!important}
+       *::-webkit-scrollbar-thumb:hover{background-color:var(--lmm-hover)!important}
+       *::-webkit-scrollbar-thumb:active{background-color:var(--lmm-drag)!important}
+      }
       #local-session-grip{display:none}
       @media(max-width:767.98px){
        :root{--sidebar-reveal:min(var(--session-size),80vw)!important}

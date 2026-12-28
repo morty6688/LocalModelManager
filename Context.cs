@@ -63,6 +63,14 @@ partial class Picker {
   }
  }
  const int UnknownMax=1048576;
+ static SortedSet<int> CommonContexts(int limit,int current){
+  var choices=new SortedSet<int>();
+  int cap=limit>0?limit:32768;
+  for(int n=4096;n<=1048576&&n<=cap;n*=2)choices.Add(n);
+  if(limit>=512)choices.Add(limit);
+  if(ContextError(current,limit)==null)choices.Add(current);
+  return choices;
+ }
  static readonly int[] levels={512,1024,2048,4096,8192,12288,16384,24576,32768,49152,65536,98304,131072,196608,262144,393216,524288,786432,1048576,1572864,2097152};
  readonly Dictionary<string,int> remembered=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
  string contextFile;
@@ -101,15 +109,11 @@ partial class Picker {
    context.ToolTip=badge.ToolTip=tip+"\n可输入整数、K 或 M，1M = 1,048,576。";
    if(file==null){context.Text="";return;}
    int max=contextLimit==0?32768:contextLimit;
-   var choices=new SortedSet<int>();
-   foreach(int n in levels)if(n<=max)choices.Add(n);
-   if(max>=512)choices.Add(max);
    int previous;
    if(SamePath.Equals(file,saved.FileName))previous=saved.Context;
    else if(!remembered.TryGetValue(file,out previous))previous=32768;
    if(previous<512||previous>(contextLimit==0?UnknownMax:max))previous=Math.Min(32768,max);
-   if(previous>=512)choices.Add(previous);
-   foreach(int n in choices)context.Items.Add(Length(n));
+   foreach(int n in CommonContexts(contextLimit,previous))context.Items.Add(Length(n));
    context.Text=Length(previous);
   }finally{loading=prior;}
  }

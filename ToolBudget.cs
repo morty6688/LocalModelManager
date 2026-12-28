@@ -121,7 +121,7 @@ partial class Picker {
   return result;
  }
  async void MeasureWhenReady(){
-  if(gettingCosts||pid==0||pid==costPid||runningOptions==null)return;
+  if(gettingCosts||pid==0||pid==costPid||runningOptions==null||active.Count==0)return;
   int id=pid;costPid=id;gettingCosts=true;
   string model=runningOptions.FileName;
   try{
@@ -148,4 +148,3 @@ partial class Picker {
   }catch(Exception){/* Ignore unrelated messages from the embedded frontend. */}
  }
 }
-

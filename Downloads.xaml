@@ -12,6 +12,7 @@
     </DockPanel>
     <DockPanel Margin="0,11,0,13">
      <ComboBox Name="Category" Width="139" Margin="0,0,14,0" VerticalContentAlignment="Center" SelectedIndex="0" AutomationProperties.Name="文件类型"><ComboBoxItem Content="GGUF 主模型"/><ComboBoxItem Content="LoRA 适配器"/></ComboBox>
+     <Button Name="ModelCard" DockPanel.Dock="Right" Content="社区模型卡 ↗" Visibility="Collapsed" Padding="11,5" Margin="8,0,0,0"/>
      <Button Name="SourceSettings" DockPanel.Dock="Right" Content="下载源设置" Padding="11,5"/>
      <TextBlock Name="Route" FontSize="12" Foreground="#53697D" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
@@ -30,6 +31,7 @@
     </DataGrid.Resources>
     <DataGrid.Columns>
      <DataGridTextColumn Header="模型与量化版本" Binding="{Binding Label}" Width="*"/>
+     <DataGridTextColumn Header="量化参考" Binding="{Binding Guide}" Width="151"/>
      <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" SortMemberPath="Bytes" Width="110"/>
      <DataGridTextColumn Header="分片" Binding="{Binding parts}" Width="62"/>
      <DataGridTextColumn Header="状态" Binding="{Binding state}" Width="100"/>

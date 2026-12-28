@@ -4,7 +4,7 @@ $ErrorActionPreference='Stop'
 $stage=Join-Path "$PSScriptRoot\obj" ("package-"+[Guid]::NewGuid())
 $deploy=Join-Path $stage 'deployment'
 New-Item -ItemType Directory "$deploy\mcp" -Force|Out-Null
-foreach($file in 'LocalModelManager.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll','download.py','runtime.py','migrate.py','mcp_store.py'){
+foreach($file in 'LocalModelManager.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll','download.py','runtime.py','migrate.py','mcp_store.py','updater.py'){
  Copy-Item -LiteralPath "$PSScriptRoot\bin\Release\$file" -Destination $stage
 }
 '{"mcpServers":{}}'|Set-Content -Encoding ascii -Path "$deploy\mcp.json","$deploy\mcp\available.json"

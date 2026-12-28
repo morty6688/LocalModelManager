@@ -108,7 +108,7 @@ partial class Picker {
  string[] Selected(){return checks.Where(x=>x.Value.IsChecked==true).Select(x=>x.Key).ToArray();}
  bool selectingTools;
  void Update(){
-  RefreshEstimate();DrawBudget();
+  RefreshEstimate();DrawBudget();SyncScenes();
   Text("Count").Text=String.Format("已选 {0} / {1} 项   ·   自动保存",Selected().Length,checks.Count);
  }
  void Hint(){Update();if(!busy)Message(Warning());}
@@ -185,6 +185,7 @@ partial class Picker {
   var metadata=json.Deserialize<Map>(source);
   foreach(var k in catalog.Keys)AddMcpCard(k,metadata);
   Btn("Basic").Click+=(s,e)=>ChooseTools(new[]{"context7","filesystem","git","memory"});
+  Btn("AllTools").Click+=(s,e)=>ChooseTools(checks.Keys);
   Btn("None").Click+=(s,e)=>ChooseTools(new string[0]);
 
   Btn("Chat").Click+=(s,e)=>Navigate("ChatRoom");
@@ -232,7 +233,13 @@ partial class Picker {
   try{File.WriteAllText(tmp,content,utf);File.Replace(tmp,path,backup);}finally{if(File.Exists(tmp))File.Delete(tmp);}
  }
  HashSet<string> LoadedTools(){
-  var entries=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<List<Map>>(Get("tools"));
+  List<Map> entries;
+  try{entries=new JavaScriptSerializer{MaxJsonLength=16777216}.Deserialize<List<Map>>(Get("tools"));}
+  catch(WebException ex){
+   var response=ex.Response as HttpWebResponse;
+   if(active.Count!=0||response==null||response.StatusCode!=HttpStatusCode.Forbidden)throw;
+   response.Dispose();return new HashSet<string>();
+  }
   return new HashSet<string>(entries.Where(x=>x.ContainsKey("mcp_server")).Select(x=>(string)x["mcp_server"]));
  }
  void Start(string args,string[] keys,Options expected){
@@ -300,6 +307,3 @@ partial class Picker {
   }
  }
 }
-
-
-
