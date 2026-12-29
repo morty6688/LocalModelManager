@@ -27,6 +27,39 @@
     </Border>
   <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16" Margin="0,14,0,0">
    <StackPanel>
+    <CheckBox Name="StopOnGame" Content="检测到游戏启动时自动停止模型" FontWeight="DemiBold" FontSize="16" VerticalContentAlignment="Center"/>
+    <TextBlock Text="自动扫描 Steam 已安装游戏和 Windows 游戏记录，每 5 秒检测勾选的进程。启动游戏会中断生成并停止本地 API。" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,7,0,0"/>
+    <CheckBox Name="ResumeAfterGame" Content="游戏退出后自动恢复模型" FontWeight="DemiBold" Margin="0,12,0,0" VerticalContentAlignment="Center"/>
+    <TextBlock Name="GameResumeStatus" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,5,0,0"/>
+    <DockPanel Margin="0,13,0,9">
+     <Button Name="BrowseGames" Content="浏览添加…" DockPanel.Dock="Right" Padding="12,5" Background="#087765" Foreground="White" Margin="7,0,0,0"/>
+     <Button Name="RefreshGames" Content="刷新" DockPanel.Dock="Right" Padding="10,5" Margin="7,0,0,0"/>
+     <TextBlock Text="搜索" VerticalAlignment="Center" Margin="0,0,8,0"/>
+     <TextBox Name="GameSearch" AutomationProperties.Name="搜索游戏进程或路径" ToolTip="按游戏名、进程名或文件路径搜索" VerticalContentAlignment="Center"/>
+    </DockPanel>
+    <DockPanel Margin="0,0,0,8">
+     <Button Name="EnabledGamesTab" Content="已启用" Padding="13,5" Margin="0,0,6,0"/>
+     <Button Name="DisabledGamesTab" Content="已禁用" Padding="13,5"/>
+     <TextBlock Name="GameCount" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="#53697D" FontSize="13" Margin="8,0,0,0"/>
+    </DockPanel>
+    <Border BorderBrush="#DCE3E9" BorderThickness="1" CornerRadius="7" Padding="10,3,4,3">
+     <ScrollViewer Name="GameScroll" MaxHeight="238" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Name="GameRows"/>
+     </ScrollViewer>
+    </Border>
+     <Expander Header="按进程名添加" Margin="0,8,0,0">
+      <StackPanel Margin="0,6,0,0">
+       <DockPanel>
+        <Button Name="AddGameNames" DockPanel.Dock="Right" Content="添加" Padding="12,5" Margin="6,0,0,0"/>
+        <TextBox Name="GameNames" AutomationProperties.Name="补充游戏进程" VerticalContentAlignment="Center" MaxLength="2048"/>
+       </DockPanel>
+       <TextBlock Text="例如 Game.exe; OtherGame.exe。按名称添加会匹配所有同名程序。" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,4,0,0"/>
+      </StackPanel>
+     </Expander>
+   </StackPanel>
+  </Border>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16" Margin="0,14,0,0">
+   <StackPanel>
     <DockPanel><ComboBox Name="IdleAfter" DockPanel.Dock="Right" Width="136" MinHeight="31"/><TextBlock Text="空闲自动卸载模型" FontWeight="DemiBold" FontSize="16" VerticalAlignment="Center"/></DockPanel>
     <TextBlock Name="IdleStatus" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,6,0,0"/>
     <TextBlock Text="仅在管理器运行时生效。卸载会停止本地 API，再次使用需要手动启动模型。" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,4,0,0"/>
@@ -106,13 +139,50 @@
      <CheckBox Name="DiskCache" Content="启用磁盘提示词缓存" VerticalAlignment="Center" VerticalContentAlignment="Center" FontSize="16" FontWeight="DemiBold"/>
     </DockPanel>
     <TextBlock Text="重启后可复用长提示词。按模型、适配器、引擎版本和上下文长度分组，更改在下次启动服务时生效。" TextWrapping="Wrap" FontSize="13" Foreground="#53697D" Margin="0,6,0,0"/>
+    <WrapPanel Margin="0,10,0,0">
+     <TextBlock Text="全局上限" VerticalAlignment="Center"/>
+     <TextBox Name="CacheTotal" AutomationProperties.Name="全局缓存上限 GiB" Margin="8,0" Width="68" MaxLength="4" TextAlignment="Center"/>
+     <TextBlock Text="GiB   ·   0 不限制，回车或移开焦点保存" Foreground="#53697D" VerticalAlignment="Center" FontSize="13"/>
+    </WrapPanel>
+    <TextBlock Text="设定上限后，每分钟优先清理最久未用的组。使用中和未识别的组不自动删除，可能暂时超限。" TextWrapping="Wrap" Foreground="#53697D" FontSize="13" Margin="0,6,0,0"/>
+    <Expander Name="CachePanel" Header="缓存占用与清理" Margin="0,10,0,4">
+     <StackPanel>
+      <WrapPanel Margin="0,8">
+       <Button Name="RefreshCache" Content="刷新" Padding="10,5"/>
+       <Button Name="CleanStale" Content="清理失效缓存…" Padding="10,5" Margin="6,0,10,0"/>
+       <TextBlock Name="CacheSummary" VerticalAlignment="Center" Foreground="#53697D" TextWrapping="Wrap"/>
+      </WrapPanel>
+      <StackPanel Name="CacheRows"/>
+      <StackPanel Name="ConfirmCache" Visibility="Collapsed" Margin="0,8">
+       <TextBlock Name="CachePrompt" TextWrapping="Wrap" Foreground="#A53227"/>
+       <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+        <Button Name="CancelCache" Content="取消" Padding="10,5"/>
+        <Button Name="DeleteCache" Content="确认清理" Foreground="#A53227" Padding="10,5" Margin="6,0,0,0"/>
+       </StackPanel>
+      </StackPanel>
+     </StackPanel>
+    </Expander>
     <TextBlock Name="CacheLocation" Text="data\prompt-cache  ·  缓存可能包含对话内容，关闭后保留已有文件。" Foreground="#53697D" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap"/>
    </StackPanel>
   </Border>
   <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16,12" Margin="0,2,0,10">
    <StackPanel>
+    <CheckBox Name="GuardEnabled" Content="资源保护" FontSize="16" FontWeight="DemiBold"/>
+    <TextBlock Text="启动前检查资源余量。运行中每 5 秒采样，连续 3 次达到阈值时提醒。" Foreground="#53697D" FontSize="13" Margin="0,6" TextWrapping="Wrap"/>
+    <WrapPanel>
+     <TextBlock Text="内存 %" VerticalAlignment="Center"/><TextBox Name="GuardRam" AutomationProperties.Name="内存阈值" Width="60" Margin="6,3,16,3"/>
+     <TextBlock Text="显存 %" VerticalAlignment="Center"/><TextBox Name="GuardGpu" AutomationProperties.Name="显存阈值" Width="60" Margin="6,3,16,3"/>
+     <TextBlock Text="换页（页/秒）" VerticalAlignment="Center"/><TextBox Name="GuardPaging" AutomationProperties.Name="换页阈值" Width="94" Margin="6,3"/>
+    </WrapPanel>
+    <CheckBox Name="GuardReduce" Content="持续超标时，等待模型空闲后自动降档并重启" Margin="0,8,0,0"/>
+    <TextBlock Text="默认只提醒。启用后优先缩短上下文（最低 4K），仅显存紧张且内存充足时可减少手动指定的 GPU 层数。每次启动最多降档一次，不修改启动台。重启会断开 API。" Foreground="#53697D" FontSize="13" Margin="0,5,0,0" TextWrapping="Wrap"/>
+   </StackPanel>
+  </Border>
+  <Border Background="White" CornerRadius="10" BorderBrush="#DCE3E9" BorderThickness="1" Padding="16,12" Margin="0,10">
+   <StackPanel>
     <TextBlock Text="性能监控" FontSize="16" FontWeight="DemiBold"/>
     <WrapPanel Name="DisplayFields" Margin="0,10,0,0">
+     <CheckBox Name="ShowRequest" Tag="Request" Content="单次请求分析" Margin="0,0,24,0"/>
      <CheckBox Name="ShowPageFile" Tag="PageFile" Content="虚拟内存（页文件）" Margin="0,0,24,0"/>
      <CheckBox Name="ShowCommit" Tag="Commit" Content="已提交内存" Margin="0,0,24,0"/>
      <CheckBox Name="ShowPaging" Tag="Paging" Content="换页速率"/>

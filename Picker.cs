@@ -218,15 +218,16 @@ partial class Picker {
   using(var resp=r.GetResponse())using(var reader=new StreamReader(resp.GetResponseStream()))return reader.ReadToEnd();
  }
  bool Healthy(){try{return (string)json.Deserialize<Map>(Get("health"))["status"]=="ok";}catch{return false;}}
- void Stop(Process p){
-  if(p==null||p.HasExited)return;
+ bool Stop(Process p){
+  if(p==null||p.HasExited)return false;
   if(!IsEngine(p.MainModule.FileName))throw new Exception("进程路径已变化。");
   if(RequestShutdown(p)){
    Report("正在等待服务保存缓存并退出…");
-   if(p.WaitForExit(30000))return;
+   if(p.WaitForExit(30000))return true;
   }
-  if(p.HasExited)return;
+  if(p.HasExited)return false;
   p.Kill();if(!p.WaitForExit(12000))throw new Exception("旧服务未退出。");
+  return true;
  }
  void ReplaceConfig(string path,string content,string backup){
   string tmp=path+"."+Guid.NewGuid().ToString("N")+".tmp";

@@ -113,19 +113,68 @@
   if(data.n_predict!==0)window.chrome?.webview?.postMessage({managerToolCounts:[picked.length,all.length,tokens,cut]});
   return data;
  }
+ // Observe a separate response branch. Only aggregate numbers cross the WebView bridge.
+ async function monitor(response,start,context){
+  if(!response?.ok||!response.body)return;
+  const reader=response.clone().body.getReader(), decoder=new TextDecoder();
+  let line='',first=-1,thought=-1,answer=-1,usage={},timing={},finished=false;
+  function event(data){
+   const now=performance.now()-start;
+   const choice=data.choices?.[0], delta=choice?.delta||choice?.message;
+   if(data.usage)usage=data.usage;
+   if(data.timings)timing=data.timings;
+   if(choice?.finish_reason)finished=true;
+   if(delta?.reasoning_content||delta?.reasoning||delta?.content||delta?.tool_calls){
+    if(first<0)first=now;
+    if((delta.reasoning_content||delta.reasoning)&&thought<0)thought=now;
+    if(delta.content&&answer<0)answer=now;
+   }
+  }
+  const streaming=(response.headers.get('content-type')||'').includes('text/event-stream');
+  try{
+   for(;;){
+    const {value,done}=await reader.read();
+    line+=decoder.decode(value,{stream:!done});
+    if(streaming){
+     const parts=line.split('\n');line=done?'':parts.pop();
+     for(const part of parts){
+      if(!part.startsWith('data:'))continue;
+      const body=part.slice(5).trim();
+      if(body==='[DONE]'){finished=true;continue;}
+      if(body)event(JSON.parse(body));
+     }
+    }
+    if(done)break;
+    if(line.length>2097152)return;
+   }
+   if(!streaming)event(JSON.parse(line));
+   if(!finished)return;
+   const total=performance.now()-start;
+   const cached=usage.prompt_tokens_details?.cached_tokens??timing.cache_n;
+   const input=usage.prompt_tokens??(timing.prompt_n==null?-1:timing.prompt_n+(cached??0));
+   const values=[total,streaming?first:-1,timing.prompt_ms,streaming&&thought>=0?(answer>=thought?answer:total)-thought:-1,
+    streaming&&answer>=0?total-answer:-1,input,cached,usage.completion_tokens??timing.predicted_n,context,timing.predicted_ms];
+   window.chrome?.webview?.postMessage({managerRequest:values.map(x=>Number.isFinite(x)?Math.round(x):-1)});
+  }finally{reader.releaseLock();}
+ }
+
  window.fetch=async (input,init)=>{
+  let started=null;
   if(init?.method?.toUpperCase()==='POST'&&typeof init.body==='string'){
    const addr=new URL(input instanceof Request?input.url:input,document.baseURI);
    if(addr.origin===location.origin&&addr.pathname==='/v1/chat/completions'){
     let data;
     try{data=JSON.parse(init.body);}catch{}
     if(Array.isArray(data?.messages)&&(!data.tools||Array.isArray(data.tools))){
+     if(data.n_predict!==0&&data.max_tokens!==0)started=typeof performance==="undefined"?null:performance.now();
      const result=await narrow(data,init.signal);
      init={...init,body:JSON.stringify(result)};
     }
    }
   }
-  return send(input,init);
+  const response=await send(input,init);
+  if(started!=null&&response?.ok)monitor(response,started,limit).catch(()=>{});
+  return response;
  };
 })();
 

@@ -194,12 +194,12 @@ partial class Picker {
   };
   Btn("CopyApi").Click+=(s,e)=>{try{Clipboard.SetText(url+"v1");Message("已复制 "+url+"v1");}catch(Exception ex){Message(ex.Message,true);}};
   Btn("Save").Click+=(s,e)=>Run(false);Btn("Stop").Click+=(s,e)=>Run(true);
-  SetupStartup();SetupMaintenance();SetupNavigation();SetupExtras();BudgetInit();
+  SetupStartup();SetupMaintenance();InitGuard();SetupNavigation();SetupExtras();BudgetInit();
   w.Closing+=(s,e)=>{if(busy)e.Cancel=true;else if(editDelay.IsEnabled&&!SaveOptions())e.Cancel=true;};
   w.Height=Math.Min(w.Height,SystemParameters.WorkArea.Height-20);w.Width=Math.Min(w.Width,SystemParameters.WorkArea.Width-20);
   Reset();State("正在检查");Lock(true);
   w.Loaded+=OnManagerLoaded;
-  timer.Tick+=async(s,e)=>{if(!busy&&!checking){await Refresh(false);PollIdle();}};
+  timer.Tick+=async(s,e)=>{if(!busy&&!checking){await Refresh(false);await PollGame();PollIdle();await PollPressure();await TrimCache();}};
  }
  async Task Refresh(bool initial, bool force=false){
   checking=true;
@@ -211,6 +211,8 @@ partial class Picker {
    if(change){
     running=svc!=null;pid=id;
     runningOptions=running?FromProcess(svc):null;
+    latestRequest=null;if(performance!=null)performance.UpdateRequest();
+    if(running&&gameResume!=null)SetGameResume(null);
     Update();if(initial)Message(Warning());
    }
    if(running&&result.Item2)MeasureWhenReady();
@@ -260,7 +262,7 @@ partial class Picker {
   remembered[o.FileName]=o.Context;
  }
  void Apply(string[] keys,Options chosen){
-  var old=Existing();string args=Arguments(chosen);
+  var old=Existing();string args=Arguments(chosen);Preflight(chosen,old!=null);
   if((old==null?0:old.Process.Id)!=pid)throw new Exception("服务状态已改变，请稍后重试。");
   if(File.ReadAllText(config)!=original||File.ReadAllText(catalogPath)!=source)throw new Exception("配置已被其他程序修改，请重新打开管理器。");
   if(!new HashSet<string>(active.Keys).SetEquals(keys))throw new Exception("MCP 选择与已保存配置不一致，请重新打开管理器。");
@@ -293,8 +295,11 @@ partial class Picker {
    throw new Exception(ex.Message+" 已保留原配置。");
   }
  }
- async void Run(bool stop){
+ async void Run(bool stop,bool forGame=false){
   if(busy)return;
+  SetGameResume(null);
+  bool remember=stop&&forGame&&maintenance.ResumeAfterGame&&maintenance.StopOnGame;
+  Options stoppedModel=null;
   if(!stop&&!SaveOptions()){RestoreManager();return;}
   var keys=Selected();var chosen=Current();Lock(true);State(stop?"正在停止":"正在应用");
   Record("服务",stop?"请求停止服务。":"请求启动 "+Short(chosen.FileName)+" · "+Length(chosen.Context)+" · "+keys.Length+" 项 MCP");
@@ -302,11 +307,23 @@ partial class Picker {
   string message;bool failed=false;
   try{
    await Task.Run(()=>{
-    if(stop){var old=Existing();if(old!=null){if(pid!=old.Process.Id)throw new Exception("服务已变化，请重试。");Stop(old.Process);}}
+    if(stop){
+     var old=Existing();
+     if(old!=null){
+      if(pid!=old.Process.Id)throw new Exception("服务已变化，请重试。");
+      var snapshot=remember?FromProcess(old):null;
+      if(Stop(old.Process))stoppedModel=snapshot;
+     }
+    }
     else Apply(keys,chosen);
    });
-   message=stop?"服务已停止，模型资源已释放。":"服务已就绪，已启用 "+keys.Length+" 项 MCP。可打开内置聊天。";
-  }catch(Exception ex){failed=true;message=ex.Message;}
+   if(stoppedModel!=null&&maintenance.StopOnGame&&maintenance.ResumeAfterGame)SetGameResume(stoppedModel);
+   message=gameResume!=null?"已为游戏停止模型，全部游戏退出后将自动恢复。":stop?"服务已停止，模型资源已释放。":"服务已就绪，已启用 "+keys.Length+" 项 MCP。可打开内置聊天。";
+  }catch(Exception ex){
+   failed=true;message=ex.Message;
+   if(!stop&&Regex.IsMatch(message,"内存|显存|加载|超时|服务提前退出|out of memory|allocat",RegexOptions.IgnoreCase))
+    message+=" 建议尝试 "+Length(SmallerContext(chosen.Context))+" 上下文、自动 GPU 层数和 Q4 KV，或换用更小的模型。";
+  }
   if(stop||failed)await Refresh(false,true);else await Refresh(true);Lock(false);Message(message,failed);Record("服务",message,failed);
   if(failed&&!w.IsVisible)TrayPage("Home");
  }

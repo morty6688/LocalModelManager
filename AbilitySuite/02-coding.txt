@@ -1,0 +1,1 @@
+仅输出 Python 3.12 代码。实现 settle(events)，输入是按到达顺序排列的四元组列表 (id, revision, op, amount)。id 为字符串，revision 和 amount 为非负整数，op 仅有 set、cancel。所有输入均合法。同一 id 仅保留最大 revision，同版本以最后到达为准。cancel 表示删除，但不能让更旧的 set 复活。更高版本或同版本后来到的 set 可以恢复。返回 (总金额, 按字典序排列的有效 id 列表)，金额为零也有效。不能修改输入，不能对全部事件排序。要求 n 个事件、k 个不同 id 的平均时间 O(n + k log k)，额外空间 O(k)。不读写文件，不调用网络，不使用第三方库。

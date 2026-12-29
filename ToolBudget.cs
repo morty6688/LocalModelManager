@@ -138,10 +138,11 @@ partial class Picker {
    return r.ReadToEnd().Replace("__MODE__",toolMode).Replace("__LIMIT__",(runningOptions==null?4096:runningOptions.Context).ToString());
  }
  void ReportToolCounts(string raw){
-  if(raw.Length>180)return;
+  if(raw.Length>360)return;
   try{
    var data=json.Deserialize<Dictionary<string,int[]>>(raw);
-   int[] n;if(!data.TryGetValue("managerToolCounts",out n)||n.Length!=4||n.Any(x=>x< -1||x>10000000))return;
+   int[] n;if(data.TryGetValue("managerRequest",out n)){ReportRequest(n);return;}
+   if(!data.TryGetValue("managerToolCounts",out n)||n.Length!=4||n.Any(x=>x< -1||x>10000000))return;
    string summary="本轮 "+n[0]+" / "+n[1]+" 个工具"+(n[2]>=0?"  ·  约 "+n[2].ToString("N0")+" tokens":"");
    if(n[3]>0)summary+=n[2]<0?"  ·  测量失败，跳过工具":"  ·  预算跳过 "+n[3]+" 个";
    var label=ChatUI<TextBlock>("RoundTools");label.Text=summary;label.ToolTip=summary;

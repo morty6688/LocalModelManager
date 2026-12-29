@@ -1,0 +1,12 @@
+推算 SQLite 查询结果。键名对应最终查询的五个列别名。
+CREATE TABLE t(id INT, k TEXT, rev INT, v INT);
+INSERT INTO t VALUES (1,'a',1,9),(2,'a',2,4),(3,'b',3,7),(4,'c',2,NULL),
+(5,'b',3,2),(6,'d',1,8),(7,'d',4,NULL),(8,'e',1,4),(9,'f',5,6),(10,'e',2,2);
+CREATE TABLE m(k TEXT, w INT);
+INSERT INTO m VALUES ('a',3),('a',2),('b',4),('c',2),('d',9),('e',NULL);
+WITH x AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY k ORDER BY rev DESC,id DESC) AS r FROM t),
+y AS (SELECT x.id, x.v, COALESCE(m.w,1)*x.v AS cost FROM x LEFT JOIN m ON x.k=m.k WHERE r=1),
+z AS (SELECT *,SUM(cost) OVER(ORDER BY v,id,cost ROWS UNBOUNDED PRECEDING) AS s FROM y)
+SELECT COUNT(*) AS rows_n, COUNT(cost) AS nonnull, SUM(DISTINCT cost) AS distinct_sum,
+SUM(cost) AS total, SUM(s) AS cumulative FROM z;
+只输出一个 JSON 对象，字段为 rows_n, nonnull, distinct_sum, total, cumulative。答案均为整数，不加解释。

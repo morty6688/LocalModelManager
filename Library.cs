@@ -235,6 +235,8 @@ partial class Picker {
    Control("Remove").Click+=(s,e)=>{
     var row=SelectedRow;
     if(row==null||row.Protected||Downloading)return;
+    var linked=Find<CheckBox>("RemoveCaches");
+    linked.IsChecked=false;linked.Visibility=row.Ready||row.Kind=="LoRA"?Visibility.Visible:Visibility.Collapsed;
     pending=row;Label("Summary").Text=row.Title+"   ·   "+row.Count+" 个文件   ·   "+row.Size;
     Find<TextBox>("Paths").Text=String.Join(Environment.NewLine,row.Paths);
     Confirm(true);Control("Cancel").Focus();
@@ -245,10 +247,14 @@ partial class Picker {
     if(row==null)return;
     Confirm(false);
     try{
+     var linked=Find<CheckBox>("RemoveCaches").IsChecked==true?
+      owner.CacheGroups(true).Where(g=>g.Info!=null&&!g.Active&&(SamePath.Equals(g.Info.Model,row.Key)||SamePath.Equals(g.Info.Adapter,row.Key))).ToList():new List<CacheGroup>();
      owner.DeleteLocal(row);
+     string cleaned="";
+     if(linked.Count>0)try{cleaned="  另清理缓存 "+Format(owner.CleanCache(linked))+"。";}catch(Exception err){cleaned="  缓存清理失败："+err.Message;}
      if(owner.panel!=null)owner.panel.Invalidate();
      Scan();
-     Notice("已删除 "+row.Count+" 个文件，合计 "+row.Size+"。",false);
+     Notice("已删除 "+row.Count+" 个文件，合计 "+row.Size+"。"+cleaned,false);
     }catch(Exception ex){Scan();Notice(ex.Message,true);}
    };
    view.PreviewKeyDown+=(s,e)=>{if(e.Key==System.Windows.Input.Key.Escape){e.Handled=true;if(pending!=null)Confirm(false);else owner.Navigate("Home");}};

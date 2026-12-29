@@ -1,0 +1,10 @@
+这是一个单线程 Python 缓存。规范：每次调用时 now 是当前秒数，缓存命中条件为 now < expires。loader() 耗时忽略不计，可能返回 0、False、空字符串或 None，这些都是有效值。loader 抛异常时必须原样传播，并且不能改变旧缓存。过期后必须重取。ttl=0 表示本次不缓存且成功后应清除旧条目，即使旧条目尚未过期。ttl 不会为负。
+def get(cache, key, now, ttl, loader):
+    value, expires = cache.get(key, (None, 0))
+    if value and now <= expires:
+        return value
+    cache.pop(key, None)
+    value = loader()
+    cache[key] = (value, now + ttl)
+    return value
+请给出最小修复，保持接口不变。按独立缺陷列出四个能使原实现失败的测试，包括调用前状态和预期结果。

@@ -200,6 +200,8 @@ partial class Picker {
   BindStartup(view,savedNotice,error);
   BindMaintenance(view,savedNotice,error);
   BindDisplay(view,savedNotice,error);
+  BindGuard(view,savedNotice,error);
+  BindCacheList(view,savedNotice,error);
   Action syncFolder=()=>{
    path.Text=ModelsRoot;path.ToolTip=ModelsRoot;
    reset.IsEnabled=!SamePath.Equals(ModelsRoot,downloads);
@@ -233,6 +235,21 @@ partial class Picker {
 
   CacheSettings cache;
   try{cache=ReadCache();}catch(Exception ex){cache=new CacheSettings{Enabled=false};error(ex.Message);}
+  var totalBox=(TextBox)view.FindName("CacheTotal");
+  totalBox.Text=cache.TotalGiB.ToString();
+  Action saveTotal=()=>{
+   int value;
+   try{
+    if(!int.TryParse(totalBox.Text,out value)||value<0||value>4096)throw new Exception("全局上限请输入 0 至 4096 的整数。");
+    if(value!=cache.TotalGiB){
+     var next=new CacheSettings{Enabled=cache.Enabled,LimitGiB=cache.LimitGiB,TotalGiB=value};
+     WriteCache(next);cache=next;cacheClock.Reset();savedNotice("全局缓存上限已保存。");
+    }
+   }catch(Exception ex){error(ex.Message);}
+   totalBox.Text=cache.TotalGiB.ToString();
+  };
+  totalBox.LostKeyboardFocus+=(s,e)=>saveTotal();
+  totalBox.KeyDown+=(s,e)=>{if(e.Key==Key.Enter){saveTotal();e.Handled=true;}};
   Action showCache=()=>{
    syncing=true;
    try{disk.IsChecked=cache.Enabled;limit.IsEnabled=cache.Enabled;limit.Text=cache.LimitGiB.ToString();}
@@ -246,7 +263,7 @@ partial class Picker {
     if(disk.IsChecked==true){error("缓存上限请输入 1 至 64 的整数，已保留原值。");return;}
     size=cache.LimitGiB;
    }
-   var next=new CacheSettings{Enabled=disk.IsChecked==true,LimitGiB=size};
+   var next=new CacheSettings{Enabled=disk.IsChecked==true,LimitGiB=size,TotalGiB=cache.TotalGiB};
    if(next.Enabled==cache.Enabled&&next.LimitGiB==cache.LimitGiB)return;
    try{
     WriteCache(next);cache=next;limit.IsEnabled=cache.Enabled;

@@ -10,6 +10,8 @@ def setup(dep):
  (src/'models/stay.txt').write_text('keep')
  (src/'leave.doc').write_text('keep')
  _winapi.CreateJunction(str(src/'mcp'),str(dep/'mcp'))
+ (dep/'cache-groups').mkdir()
+ (dep/'cache-groups/a.json').write_text(json.dumps(dict(Model=str(src/paths[0]),Adapter=str(src/paths[1]))))
  (dep/'manager.json').write_text(json.dumps(dict(FileName=str(src/paths[0]),AdapterPath=str(src/paths[1]),Context=32768)))
  (dep/'launch.cmd').write_bytes(('@echo off\r\nset "MODEL='+str(src/paths[0])+'"\r\nset "ADAPTER='+str(src/paths[1])+'"\r\n').encode())
  (dep/'mcp.json').write_text('{"mcpServers":{}}')
@@ -19,6 +21,8 @@ def run(dep,target):
  src,paths=setup(dep)
  def check(root):
   assert all((root/p).is_file() for p in paths)
+  cache=json.loads((dep/'cache-groups/a.json').read_bytes())
+  assert Path(cache['Model'])==root/paths[0] and Path(cache['Adapter'])==root/paths[1]
   assert (dep/'mcp').resolve()==root/'mcp'
   assert (src/'models/stay.txt').exists() and (src/'leave.doc').exists()
   assert str(root) in (dep/'launch.cmd').read_text(encoding='utf8')

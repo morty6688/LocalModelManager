@@ -10,6 +10,7 @@ using System.Windows.Controls;
 partial class Picker {
  class CacheSettings {
   public bool Enabled {get;set;}
+  public int TotalGiB{get;set;}
   public int LimitGiB {get;set;}
   public CacheSettings(){Enabled=true;LimitGiB=4;}
  }
@@ -18,7 +19,7 @@ partial class Picker {
  CacheSettings ReadCache(){
   if(!File.Exists(CacheSettingsPath))return new CacheSettings();
   var value=json.Deserialize<CacheSettings>(File.ReadAllText(CacheSettingsPath));
-  if(value==null||value.LimitGiB<1||value.LimitGiB>64)throw new IOException("磁盘缓存设置无效，请在设置页重新保存。");
+  if(value==null||value.TotalGiB<0||value.TotalGiB>4096||value.LimitGiB<1||value.LimitGiB>64)throw new IOException("磁盘缓存设置无效，请在设置页重新保存。");
   return value;
  }
  void WriteCache(CacheSettings value){
@@ -39,11 +40,10 @@ partial class Picker {
   if(!settings.Enabled)return "";
   // Separate incompatible model, adapter and engine states even when their token prefixes match.
   string identity=CacheIdentity(model.FileName)+"\n"+CacheIdentity(extra)+"\n"+CacheIdentity(exe)+"\n"+model.Context+TuneSuffix(model);
-  string key;
-  using(var hash=System.Security.Cryptography.SHA256.Create())
-   key=BitConverter.ToString(hash.ComputeHash(utf.GetBytes(identity)),0,16).Replace("-","").ToLowerInvariant();
+  string key=GroupKey(identity);
+  var info=Describe(model.FileName,extra,model.Context);info.Used=DateTime.UtcNow;RememberCache(key,info);
   var dir=Directory.CreateDirectory(Path.Combine(CacheRoot,key));
-  return " --cache-disk \""+dir.FullName+"\" --cache-disk-max-size "+(settings.LimitGiB*1024)+" --cache-disk-min-tokens 1024";
+  return " --cache-disk \""+dir.FullName+"\" --cache-disk-max-size "+((settings.TotalGiB==0?settings.LimitGiB:Math.Min(settings.TotalGiB,settings.LimitGiB))*1024)+" --cache-disk-min-tokens 1024";
  }
 
  // CREATE_NO_WINDOW gives llama-server a separate, hidden console. Signal that console

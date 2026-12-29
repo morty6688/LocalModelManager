@@ -1,0 +1,6 @@
+def settle(events):
+ d={}
+ for k,v,o,a in events:
+  if k not in d or v>=d[k][0]:d[k]=(v,o,a)
+ ids=sorted(k for k in d if d[k][1]=='set')
+ return sum(d[k][2] for k in ids),ids

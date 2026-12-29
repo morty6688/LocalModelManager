@@ -226,6 +226,7 @@
       <ComboBox Name="Context" Height="34" MaxDropDownHeight="325" VerticalContentAlignment="Center" IsEditable="True" IsTextSearchEnabled="False" AutomationProperties.Name="上下文长度" ToolTip="可输入 32K 或 32768，单位为 token"/>
      </StackPanel>
     </Grid>
+    <TextBlock Name="Pressure" Foreground="#B45309" FontWeight="DemiBold" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,7,0,0"/>
     <TextBlock Name="Calibrated" Text="正在读取历史实测…" Margin="0,8,0,0" FontSize="13" TextWrapping="Wrap" ToolTipService.ShowDuration="30000"/>
     <TextBlock Name="Estimate" Text="正在估算资源…" FontSize="13" TextWrapping="Wrap" ToolTipService.ShowDuration="30000"/>
     </StackPanel>

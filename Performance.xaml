@@ -11,6 +11,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel>
    <DockPanel><TextBlock DockPanel.Dock="Right" Name="LastUpdate" Style="{StaticResource Note}" VerticalAlignment="Center" Text="正在采样…"/><TextBlock FontSize="25" FontWeight="Bold" Text="性能监控"/></DockPanel>
+   <TextBlock Name="PressureNote" Foreground="#B45309" TextWrapping="Wrap" Margin="0,6,0,3" Visibility="Collapsed"/>
    <DockPanel Name="DeviceRow" Margin="0,6,0,16"><TextBlock Name="Device" DockPanel.Dock="Right" Style="{StaticResource Note}"/><TextBlock Name="Service" Style="{StaticResource Note}" Margin="0,0,10,0"/></DockPanel>
   </StackPanel>
   <UniformGrid Name="SummaryCards" Grid.Row="1" Rows="1" Columns="3" Margin="-6,0,-6,13">
@@ -48,7 +49,7 @@
     </StackPanel>
    </Border>
   </UniformGrid>
-  <Border Name="ChartCard" Grid.Row="2" Style="{StaticResource Card}">
+  <Border Name="ChartCard" Grid.Row="2" MinHeight="205" Style="{StaticResource Card}">
    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel><TextBlock Style="{StaticResource Note}" DockPanel.Dock="Right" Text="最近 60 秒  ·  tokens/s" VerticalAlignment="Center"/><TextBlock FontWeight="DemiBold" FontSize="16" Text="实时生成速度"/></DockPanel>
     <Grid Name="PlotArea" Grid.Row="1" Margin="0,14,0,9">
@@ -91,6 +92,13 @@
       <TextBlock Style="{StaticResource Small}" FontSize="16" Name="Paging" Text="—"/>
      </StackPanel>
     </UniformGrid>
+    </StackPanel>
+   </Border>
+   <Border Name="RequestCard" Style="{StaticResource Card}" Margin="0,0,0,8" Padding="14,10">
+    <StackPanel>
+     <TextBlock Text="最近一次请求  ·  内置聊天" FontWeight="DemiBold"/>
+     <TextBlock Name="RequestSummary" TextWrapping="Wrap" LineHeight="21" Margin="0,5,0,2"/>
+     <TextBlock Text="思考和正文按流式输出估算。输入处理包含在首个输出等待内，缓存统计不区分内存和磁盘。缺失项显示 —。" Foreground="#53697D" FontSize="12" TextWrapping="Wrap"/>
     </StackPanel>
    </Border>
    <TextBlock Style="{StaticResource Note}" Text="紫色为推理进程，悬停查看占用明细。均速和累计输出从服务启动时开始统计。"/>

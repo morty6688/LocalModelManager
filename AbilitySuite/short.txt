@@ -1,0 +1,31 @@
+01 推理（10 分）
+第一问 4。AB / CD / E / F。依赖链 A-C-E-F 长度为 4。
+第二问 5。A / CD / B / E / F。B、C 都最早在 1 开始且互斥，最早到 3 才能都完成，之后还要顺序执行 E、F。
+每问耗时正确 1 分、排程合法 2 分、下界证明 2 分。其他等价排程也可。
+
+02 编程（10 分）
+看 02-cases.json。JSON 数组对应 Python 元组或列表，返回值须按题意为元组。9 个例子各 1 分，复杂度和接口均满足另加 1 分。先审阅代码再决定是否在隔离环境运行，不要直接执行未知代码。
+参考实现见 02-reference.txt。
+
+03 排错（10 分）
+每个修复 1 分，每个有效反例 1 分，保持接口和正确命中时不调用 loader 各 1 分。
+以下均以 k 为键，未说明时 loader 返回 7。
+① (0, 10)，now=5，ttl=4，返回 0，不应调用 loader。
+② (3, 10)，now=10，ttl=4，必须返回 7，写入 (7,14)。
+③ (3, 10)，now=11，ttl=4，loader 抛异常，原缓存必须保留。
+④ (3, 10)，now=5，ttl=0，必须返回 7 且删除旧条目。
+def get(cache, key, now, ttl, loader):
+    if ttl > 0 and key in cache:
+        value, expires = cache[key]
+        if now < expires:
+            return value
+    value = loader()
+    if ttl == 0:
+        cache.pop(key, None)
+    else:
+        cache[key] = (value, now + ttl)
+    return value
+
+04 指令遵循（10 分）
+[{"id":15,"owner":"小周","hours":0},{"id":2,"owner":null,"hours":0.75},{"id":12,"owner":"小何","hours":1.25}]
+纯 JSON 2 分，保留编号集合正确 2 分，顺序正确 2 分，负责人正确 2 分，字段与数值类型及换算正确 2 分。忽略空白和对象内部键顺序。

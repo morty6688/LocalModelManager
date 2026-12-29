@@ -172,7 +172,12 @@ partial class Picker {
   T Find<T>(string key) where T:FrameworkElement{return (T)view.FindName(key);}
   void Label(string key,string value){Find<TextBlock>(key).Text=value;}
   volatile bool showCommit,showPaging,showFile;
+  public void UpdateRequest(){
+   Find<FrameworkElement>("RequestCard").Visibility=host.FieldVisibility("Request");
+   Label("RequestSummary",host.latestRequest??"等待内置聊天完成一次请求…");
+  }
   public void UpdateFields(){
+   UpdateRequest();
    foreach(string key in new[]{"PageFile","Commit","Paging"})
     Find<StackPanel>("Panel"+key).Visibility=host.FieldVisibility(key);
    showCommit=host.VisibleField("Commit");showPaging=host.VisibleField("Paging");showFile=host.VisibleField("PageFile");
@@ -197,6 +202,9 @@ partial class Picker {
    }
    sample.fileUsage=fileUsage;
    if(!showCommit&&!showPaging)return;
+   ReadMemoryCounters(sample);
+  }
+  public static void ReadMemoryCounters(Sample sample){
    try{
     using(var query=new ManagementObjectSearcher("SELECT CommittedBytes,CommitLimit,PagesInputPersec,PagesOutputPersec,Timestamp_Sys100NS FROM Win32_PerfRawData_PerfOS_Memory"))
     using(var rows=query.Get())foreach(ManagementObject row in rows)using(row){
@@ -216,6 +224,8 @@ partial class Picker {
   }
   public Performance(Picker owner){
    host=owner;view=PageView("Performance");UpdateFields();
+   Label("PressureNote",host.pressureMessage);
+   Find<TextBlock>("PressureNote").Visibility=host.pressureMessage==""?Visibility.Collapsed:Visibility.Visible;
    view.SizeChanged+=(s,e)=>{
     bool compact=view.ActualWidth<690;
     // Reserve vertical space for the plot even with all three memory metrics visible.

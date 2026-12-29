@@ -1,0 +1,15 @@
+按 Python 3 语义推算下列代码。每次独立调用 step(n)，键 n数字 对应该次返回值。
+def step(n):
+    a = [3, 1, 4, 1, 5]
+    b = a
+    out = 0
+    for i in range(n):
+        j = (a[-1] + i) % 5
+        a[j] = (b[i % 5] + a[j] * 2 + i) % 17
+        if i % 3 == 1:
+            a = a[1:] + a[:1]
+        elif i % 3 == 2:
+            b[:] = a[::-1]
+        out = (out * 3 + b[-1] - a[0]) % 101
+    return out
+只输出一个 JSON 对象，字段为 n3, n5, n7, n10, n13。答案均为整数，不加解释。

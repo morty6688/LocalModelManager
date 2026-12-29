@@ -74,6 +74,22 @@ def configs(dep,src,dst,items,folders):
         if isinstance(doc.get('Contexts'),dict):
             doc['Contexts']={str(mapped.get(Path(k),Path(k))):v for k,v in doc['Contexts'].items()}
         changes[settings]=json.dumps(doc,ensure_ascii=False).encode()
+    metadata=dep/'cache-groups'
+    if mapped and metadata.is_dir() and not metadata.is_junction() and not metadata.is_symlink():
+        for file in metadata.glob('*.json'):
+            plain(file)
+            try:
+                group=json.loads(file.read_bytes())
+            except (ValueError, UnicodeError):
+                continue
+            if not isinstance(group,dict):continue
+            changed=False
+            for key in ('Model','Adapter'):
+                if isinstance(group.get(key),str) and Path(group[key]) in mapped:
+                    group[key]=str(mapped[Path(group[key])])
+                    changed=True
+            if changed:
+                changes[file]=json.dumps(group,ensure_ascii=False).replace('"/Date(',r'"\/Date(').replace(')/"',r')\/"').encode()
     profiles=dep/'presets.json'
     if mapped and profiles.exists():
         rows=json.loads(profiles.read_bytes())

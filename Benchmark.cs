@@ -34,7 +34,7 @@ partial class Picker {
  string benchmarkBase;
  UserControl OpenBenchmark(){
   if(benchPage==null){
-   benchPage=PageView("Benchmark");
+   benchPage=PageView("Benchmark");SetupAbility();
    BenchUI<ComboBox>("BenchSource").SelectionChanged+=(s,e)=>SelectBenchmark();
    BenchUI<ComboBox>("BenchWeights").SelectionChanged+=(s,e)=>SelectBenchmark(true);
    BenchmarkEdition.SelectionChanged+=(s,e)=>SelectBenchmark(true);
@@ -57,6 +57,7 @@ partial class Picker {
    source.ItemsSource=items;source.SelectedIndex=0;
   }finally{fillingBenchmark=false;}
   SelectBenchmark();
+  if(abilityMode)LoadAbilityRuns();
   return benchPage;
  }
  void SelectBenchmark(bool preserveSizes=false){
@@ -117,6 +118,7 @@ partial class Picker {
    if(removed)state.Text+=" 已移除超出模型上限的档位。";
    benchTarget=o;UpdateSizeCount();
   }catch(Exception ex){title.Text="配置不可用";state.Text=ex.Message;}
+  SyncAbilityContext(preserveSizes);
  }
 
 
@@ -180,7 +182,7 @@ partial class Picker {
  static HttpWebRequest LocalRequest(string endpoint,int timeout){
   var r=(HttpWebRequest)WebRequest.Create(endpoint);r.Proxy=null;r.Timeout=r.ReadWriteTimeout=timeout;r.AllowAutoRedirect=false;return r;
  }
- BenchResult RunCase(string args,Options target,CancellationToken token){
+ BenchResult RunCase(string args,Options target,CancellationToken token,Action<string> suite=null){
   int ctx=target.Context;
   string device=null;
   int port;
@@ -200,7 +202,7 @@ partial class Picker {
    Task sampler=null;
    try{
     proc.BeginErrorReadLine();
-    sampler=Task.Run(()=>{
+    if(suite==null)sampler=Task.Run(()=>{
      while(!stopSample.IsCancellationRequested){
       try{
        var sample=new Performance.Sample();sample.Hardware();
@@ -221,6 +223,7 @@ partial class Picker {
     }
     load.Stop();
     if(proc.HasExited)throw new Exception("测试端口冲突。");
+    if(suite!=null){suite(endpoint);return null;}
     BenchNote(Length(ctx)+"  ·  正在生成 64 个 token…");
     var serializer=new JavaScriptSerializer();
     var data=utf.GetBytes(serializer.Serialize(new{prompt="List the integers from 1 to 200, separated by commas. Start now: 1, 2,",stream=true,n_predict=64,temperature=0,seed=42,ignore_eos=true,cache_prompt=false}));
@@ -309,6 +312,7 @@ partial class Picker {
   if(list.Length==0||list.Length>4||list.Any(n=>ContextError(n,benchLimit)!=null)){status.Text="请勾选 1 至 4 个模型支持的上下文长度。";return;}
   if(panel!=null&&panel.Active){status.Text="请等待下载任务结束。";return;}
   benchCancel=new CancellationTokenSource();var token=benchCancel.Token;
+  BenchUI<Button>("AbilityTab").IsEnabled=false;
   Lock(true);BenchmarkEdition.IsEnabled=BenchUI<ComboBox>("BenchWeights").IsEnabled=BenchUI<ComboBox>("BenchSource").IsEnabled=sizes.IsEnabled=false;
   btn.Content="取消跑分";BenchUI<ProgressBar>("BenchProgress").Visibility=Visibility.Visible;
   try{
@@ -332,7 +336,7 @@ partial class Picker {
   finally{
    benchCancel.Dispose();benchCancel=null;Lock(false);
    BenchmarkEdition.IsEnabled=BenchUI<ComboBox>("BenchWeights").IsEnabled=BenchUI<ComboBox>("BenchSource").IsEnabled=sizes.IsEnabled=btn.IsEnabled=true;
-   BenchUI<ProgressBar>("BenchProgress").Visibility=Visibility.Collapsed;btn.Content="开始跑分";
+   BenchUI<ProgressBar>("BenchProgress").Visibility=Visibility.Collapsed;btn.Content="开始测速";BenchUI<Button>("AbilityTab").IsEnabled=true;
   }
  }
 }

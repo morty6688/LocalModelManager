@@ -5,8 +5,12 @@
  </UserControl.Resources>
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel Margin="28,18,28,24">
-   <TextBlock Text="模型跑分" FontSize="25" FontWeight="Bold"/>
-   <TextBlock Style="{StaticResource Help}" Margin="0,5,0,0" Text="比较不同上下文长度下的生成速度、首字延迟和资源占用。测试不会修改启动台或预设。"/>
+   <StackPanel Orientation="Horizontal">
+    <TextBlock Text="模型跑分" FontSize="25" FontWeight="Bold" Margin="0,0,22,0"/>
+    <Button Name="HardwareTab" Content="硬件性能" Padding="14,5"/>
+    <Button Name="AbilityTab" Content="模型能力" Margin="6,0,0,0" Padding="14,5"/>
+   </StackPanel>
+   <TextBlock Name="BenchIntro" Style="{StaticResource Help}" Margin="0,6,0,0"/>
    <Border Style="{StaticResource Card}"><StackPanel>
     <Grid>
      <Grid.ColumnDefinitions><ColumnDefinition Width="4*"/><ColumnDefinition Width="2.5*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
@@ -37,8 +41,9 @@
     <Border Background="#EDF8F5" CornerRadius="7" Padding="13,11" Margin="0,12,0,14">
      <StackPanel><TextBlock Name="BenchModel" TextWrapping="Wrap" FontWeight="DemiBold" Foreground="#086B5A"/><TextBlock Name="BenchParams" Style="{StaticResource Help}" Margin="0,4,0,0"/></StackPanel>
     </Border>
+    <StackPanel Name="HardwareSetup">
     <DockPanel>
-     <Button DockPanel.Dock="Right" Name="BenchStart" Background="#087765" Foreground="White" Content="开始跑分" Margin="12,0,0,0"/>
+     <Button DockPanel.Dock="Right" Name="BenchStart" Background="#087765" Foreground="White" Content="开始测速" Margin="12,0,0,0"/>
      <TextBlock Text="上下文长度" VerticalAlignment="Center" Margin="0,0,10,0"/>
      <TextBlock Name="SizeCount" VerticalAlignment="Center" FontWeight="DemiBold" Foreground="#087765"/>
     </DockPanel>
@@ -49,11 +54,26 @@
      </Expander>
     </StackPanel>
     <TextBlock Style="{StaticResource Help}" Margin="0,5,0,0" Text="最多勾选 4 档，从小到大依次加载模型。跑分时不启用 MCP 和磁盘提示词缓存。"/>
+    </StackPanel>
+    <StackPanel Name="AbilitySetup" Visibility="Collapsed">
+     <DockPanel>
+      <Button Name="AbilityStart" DockPanel.Dock="Right" Content="开始能力测试" Background="#087765" Foreground="White" Padding="14,7"/>
+      <TextBlock VerticalAlignment="Center" Text="上下文长度" Margin="0,0,9,0"/>
+      <ComboBox Name="AbilityContext" Width="100" VerticalContentAlignment="Center" AutomationProperties.Name="能力测试上下文"/>
+      <TextBlock Text="题库" VerticalAlignment="Center" Margin="14,0,8,0"/>
+      <ComboBox Name="Suite" SelectedIndex="0" MinWidth="109" HorizontalAlignment="Left" VerticalContentAlignment="Center" AutomationProperties.Name="测试题库">
+       <ComboBoxItem Content="进阶版"/>
+       <ComboBoxItem Content="基础版"/>
+      </ComboBox>
+     </DockPanel>
+     <WrapPanel Name="AbilityTasks" Margin="0,9,0,3"/>
+     <TextBlock Name="SuiteInfo" Style="{StaticResource Help}"/>
+    </StackPanel>
     <TextBlock Name="BenchState" Foreground="#087765" TextWrapping="Wrap" Margin="0,9,0,0"/>
     <ProgressBar Name="BenchProgress" Visibility="Collapsed" Height="4" Margin="0,9,0,0" Foreground="#087765" IsIndeterminate="True"/>
    </StackPanel></Border>
-   <Border Style="{StaticResource Card}"><StackPanel>
-    <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Help}" Text="当前模型 · 最近 10 条"/><TextBlock Text="跑分记录" FontSize="16" FontWeight="DemiBold"/></DockPanel>
+   <Border Name="HardwareHistory" Style="{StaticResource Card}"><StackPanel>
+    <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Help}" Text="当前模型 · 最近 10 条"/><TextBlock Text="硬件性能记录" FontSize="16" FontWeight="DemiBold"/></DockPanel>
     <TextBlock Style="{StaticResource Help}" Margin="0,6,0,0" Text="固定短提示生成 64 个 token，不填满上下文。首字延迟从发送请求算起，不含模型加载时间。显存峰值为采样值。"/>
     <Border Margin="0,5,0,0">
      <Grid>
@@ -77,6 +97,35 @@
      </Grid>
     </Border>
    </StackPanel></Border>
+   <Border Name="AbilityHistory" Visibility="Collapsed" Style="{StaticResource Card}">
+    <StackPanel>
+     <DockPanel>
+      <TextBlock DockPanel.Dock="Right" Text="每列选择一轮 · 支持跨模型和版本" Style="{StaticResource Help}" VerticalAlignment="Center"/>
+      <TextBlock Text="能力对比" FontSize="17" FontWeight="DemiBold"/>
+     </DockPanel>
+     <TextBlock Name="AbilityEmpty" Text="完成一轮后会在这里显示成绩，选择第二轮即可对比。" Margin="0,12,0,0" Style="{StaticResource Help}"/>
+     <StackPanel Name="CompareArea">
+      <Grid Margin="0,10,0,0">
+       <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+       <ComboBox Name="RunA" AutomationProperties.Name="测试记录 A" Margin="0,0,5,0" MinHeight="34" VerticalContentAlignment="Center"/>
+       <ComboBox Name="RunB" AutomationProperties.Name="测试记录 B" Grid.Column="1" Margin="5,0,0,0" MinHeight="34" VerticalContentAlignment="Center"/>
+      </Grid>
+      <TextBlock Name="Delta" Background="#EDF8F5" Foreground="#086B5A" TextWrapping="Wrap" Padding="10,8" Margin="0,10,0,6" FontWeight="DemiBold"/>
+      <Grid Name="ScoreGrid">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="110"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      </Grid>
+      <TextBlock Style="{StaticResource Help}" Text="点击题名查看两份回答。分差只计算双方已评分的共同题目，未评分、跳过或中断均不计零分。" Margin="0,7,0,0"/>
+      <Expander Name="Review" Margin="0,10,0,0" Header="查看回答与评分">
+       <StackPanel>
+        <Expander Header="题目与评分标准" Margin="0,9,0,6">
+         <TextBox Name="Rubric" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MaxHeight="220" Padding="8"/>
+        </Expander>
+        <Grid Name="Answers"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions></Grid>
+       </StackPanel>
+      </Expander>
+     </StackPanel>
+    </StackPanel>
+   </Border>
   </StackPanel>
  </ScrollViewer>
 </UserControl>
